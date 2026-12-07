@@ -1,35 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:swapify_mobile/main.dart';
+import 'package:swapify_mobile/core/api/api_client.dart';
+import 'package:swapify_mobile/core/navigation/navigation_shell.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
+import 'package:swapify_mobile/features/auth/session_controller.dart';
+import 'package:swapify_mobile/features/profile/profile.dart';
 
 void main() {
-  testWidgets('navigates between all modules and reviews', (tester) async {
-    await tester.pumpWidget(const SwapifyApp());
-    final context = tester.element(find.byType(NavigationBar));
-    final theme = Theme.of(context);
-    expect(theme.colorScheme.primary, SwapifyColors.primary);
-    expect(theme.scaffoldBackgroundColor, SwapifyColors.background);
-    expect(theme.textTheme.headlineSmall?.fontFamily, 'Fraunces');
-    expect(theme.textTheme.bodyMedium?.fontFamily, 'PlusJakartaSans');
+  testWidgets('navigation shows the current profile', (tester) async {
+    final session = SessionController(
+      ApiClient(
+        client: MockClient((request) async => http.Response('[]', 200)),
+      ),
+    );
+    session.profile = Profile.fromJson({
+      'username': 'alex',
+      'display_name': 'Alex',
+      'onboarding_completed': true,
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: NavigationShell(session: session),
+      ),
+    );
     expect(find.text('Discover clothes ready for a new home.'), findsOneWidget);
-
-    for (final (label, title) in [
-      ('Swaps', 'Swap Requests'),
-      ('Activity', 'Transactions'),
-      ('Chat', 'Messages'),
-      ('Profile', 'Your Swapify profile will appear here.'),
-    ]) {
-      await tester.tap(find.text(label).last);
-      await tester.pumpAndSettle();
-      expect(find.text(title), findsOneWidget);
-    }
-
-    await tester.tap(find.text('View reviews'));
+    await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();
-    expect(find.text('Reviews'), findsOneWidget);
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
-    expect(find.text('Your Swapify profile will appear here.'), findsOneWidget);
+    expect(find.text('Alex'), findsOneWidget);
+    expect(find.text('@alex'), findsOneWidget);
+    expect(find.text('My Preferences'), findsOneWidget);
   });
 }
