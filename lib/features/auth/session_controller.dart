@@ -35,16 +35,18 @@ class SessionController extends ChangeNotifier {
   }
 
   Future<void> login(String username, String password) async {
-    await api.request(
+    final response = await api.request(
       'POST',
       'auth/login/',
       data: {'username': username, 'password': password},
     );
+    await api.saveToken(response['token']);
     await refresh();
   }
 
   Future<void> register(Map<String, dynamic> data) async {
-    await api.request('POST', 'auth/register/', data: data);
+    final response = await api.request('POST', 'auth/register/', data: data);
+    await api.saveToken(response['token']);
     await refresh();
   }
 

@@ -19,7 +19,7 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Shared session client for native apps and same-origin browser deployments.
+/// Shared token client for native apps and same-origin browser deployments.
 class ApiClient {
   ApiClient({
     http.Client? client,
@@ -39,24 +39,31 @@ class ApiClient {
   final FlutterSecureStorage _storage;
   final Uri _base;
   final Map<String, String> _cookies = {};
-  bool get hasSession => kIsWeb || (_cookies['sessionid']?.isNotEmpty ?? false);
+  String? _token;
+  bool get hasSession => kIsWeb || (_token?.isNotEmpty ?? false);
 
-  String get _storageKey => 'swapify_session_${_base.host}_${_base.port}';
+  String get _storageKey => 'swapify_token_${_base.host}_${_base.port}';
 
   Future<void> restore() async {
-    if (kIsWeb) return;
-    final data = await _storage.read(key: _storageKey);
-    if (data != null) {
-      try {
-        _cookies.addAll(Map<String, String>.from(jsonDecode(data) as Map));
-      } catch (_) {
-        await clear();
-      }
+    if (!kIsWeb) _token = await _storage.read(key: _storageKey);
+  }
+
+  Future<void> saveToken(dynamic value) async {
+    if (value is! String || value.isEmpty) {
+      throw ApiException(
+        0,
+        'The server did not provide an authentication token.',
+      );
+    }
+    if (!kIsWeb) {
+      await _storage.write(key: _storageKey, value: value);
+      _token = value;
     }
   }
 
   Future<void> clear() async {
     _cookies.clear();
+    _token = null;
     if (!kIsWeb) await _storage.delete(key: _storageKey);
   }
 
@@ -69,17 +76,16 @@ class ApiClient {
     for (final part in header.split(RegExp(r',\s*(?=[^;,\s]+=)'))) {
       final pair = part.split(';').first;
       final index = pair.indexOf('=');
-      if (index <= 0) continue;
-      final name = pair.substring(0, index).trim();
-      if (name != 'sessionid' && name != 'csrftoken') continue;
+      if (index <= 0 || pair.substring(0, index).trim() != 'csrftoken') {
+        continue;
+      }
       final value = pair.substring(index + 1).trim();
       if (value.isEmpty || part.toLowerCase().contains('max-age=0')) {
-        _cookies.remove(name);
+        _cookies.remove('csrftoken');
       } else {
-        _cookies[name] = value;
+        _cookies['csrftoken'] = value;
       }
     }
-    await _storage.write(key: _storageKey, value: jsonEncode(_cookies));
   }
 
   Future<Map<String, dynamic>> request(
@@ -113,6 +119,7 @@ class ApiClient {
     XFile? photo,
   }) async {
     if (method != 'GET' &&
+        (kIsWeb || _token == null) &&
         (kIsWeb
             ? platform.csrfCookie() == null
             : !_cookies.containsKey('csrftoken'))) {
@@ -154,7 +161,10 @@ class ApiClient {
       req = plain;
     }
     req.headers['Accept'] = 'application/json';
-    if (!kIsWeb && _cookies.isNotEmpty) {
+    if (!kIsWeb && _token != null) {
+      req.headers['Authorization'] = 'Token $_token';
+    }
+    if (!kIsWeb && _token == null && _cookies.isNotEmpty) {
       req.headers['Cookie'] = _cookies.entries
           .map((e) => '${e.key}=${e.value}')
           .join('; ');
