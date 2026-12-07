@@ -97,8 +97,9 @@ class ApiClient {
         'webp' => 'webp',
         _ => '',
       };
-      if (type.isEmpty || bytes.length > 5 * 1024 * 1024)
+      if (type.isEmpty || bytes.length > 5 * 1024 * 1024) {
         throw ApiException(0, 'Choose a JPG, PNG, or WebP image up to 5 MB.');
+      }
       multi.files.add(
         http.MultipartFile.fromBytes(
           'new_profile_picture',
@@ -117,12 +118,17 @@ class ApiClient {
       req = plain;
     }
     req.headers['Accept'] = 'application/json';
-    if (_cookies.isNotEmpty)
+    if (_cookies.isNotEmpty) {
       req.headers['Cookie'] = _cookies.entries
           .map((e) => '${e.key}=${e.value}')
           .join('; ');
-    if (method != 'GET' && _cookies['csrftoken'] != null)
+    }
+    if (method != 'GET' && uri.scheme == 'https') {
+      req.headers['Referer'] = _base.origin;
+    }
+    if (method != 'GET' && _cookies['csrftoken'] != null) {
       req.headers['X-CSRFToken'] = _cookies['csrftoken']!;
+    }
     try {
       final response = await http.Response.fromStream(await _client.send(req));
       await _saveCookies(response);

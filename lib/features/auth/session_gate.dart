@@ -24,9 +24,10 @@ class _SessionGateState extends State<SessionGate> {
     listenable: widget.session,
     builder: (context, _) {
       final session = widget.session;
-      if (session.loading)
+      if (session.loading) {
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
-      if (session.startupError != null)
+      }
+      if (session.startupError != null) {
         return Scaffold(
           body: Center(
             child: Padding(
@@ -45,9 +46,11 @@ class _SessionGateState extends State<SessionGate> {
             ),
           ),
         );
+      }
       if (session.profile == null) return AuthPage(session: session);
-      if (!session.profile!.onboardingCompleted)
+      if (!session.profile!.onboardingCompleted) {
         return OnboardingPage(session: session);
+      }
       return NavigationShell(session: session);
     },
   );

@@ -24,9 +24,10 @@ class ProfilePage extends StatelessWidget {
       final file = await ImagePicker().pickImage(source: ImageSource.gallery);
       if (file != null) await session.photo(file);
     } catch (e) {
-      if (context.mounted)
+      if (context.mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
     }
   }
 
@@ -135,9 +136,10 @@ class ProfilePage extends StatelessWidget {
                   try {
                     await session.logout();
                   } catch (e) {
-                    if (context.mounted)
+                    if (context.mounted) {
                       ScaffoldMessenger.of(context)
                           .showSnackBar(SnackBar(content: Text(e.toString())));
+                    }
                   }
                 },
                 child: const Text('Sign out'),

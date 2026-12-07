@@ -25,9 +25,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
             try {
               await widget.session.logout();
             } catch (e) {
-              if (context.mounted)
+              if (context.mounted) {
                 ScaffoldMessenger.of(context)
                     .showSnackBar(SnackBar(content: Text(e.toString())));
+              }
             }
           },
           child: const Text('Sign out'),
@@ -100,16 +101,19 @@ class _ProfileFormState extends State<ProfileForm> {
       error = null;
     });
     try {
-      if (!await Geolocator.isLocationServiceEnabled())
+      if (!await Geolocator.isLocationServiceEnabled()) {
         throw Exception('Turn on location services to detect your area.');
+      }
       var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied)
+      if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
+      }
       if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever)
+          permission == LocationPermission.deniedForever) {
         throw Exception(
           'Location permission is unavailable. You can enter your area manually.',
         );
+      }
       final position = await Geolocator.getCurrentPosition();
       final result = await widget.session.resolve(
         position.latitude,
@@ -120,8 +124,9 @@ class _ProfileFormState extends State<ProfileForm> {
       province.text = result['province'] as String? ?? '';
       locationToken = result['location_token'] as String?;
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() => error = e.toString().replaceFirst('Exception: ', ''));
+      }
     } finally {
       if (mounted) setState(() => resolving = false);
     }
@@ -237,11 +242,13 @@ class _ProfileFormState extends State<ProfileForm> {
                           final file = await ImagePicker().pickImage(
                             source: ImageSource.gallery,
                           );
-                          if (mounted && file != null)
+                          if (mounted && file != null) {
                             setState(() => photo = file);
+                          }
                         } catch (e) {
-                          if (mounted)
+                          if (mounted) {
                             setState(() => error = 'Could not select a photo.');
+                          }
                         }
                       },
                 icon: const Icon(Icons.add_a_photo_outlined),
