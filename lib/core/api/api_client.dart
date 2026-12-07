@@ -16,10 +16,19 @@ class ApiException implements Exception {
 
 /// Shared session client for the Django API on Android and iOS.
 class ApiClient {
-  ApiClient({http.Client? client, FlutterSecureStorage? storage, String? baseUrl})
-    : _client = client ?? http.Client(),
-      _storage = storage ?? const FlutterSecureStorage(),
-      _base = Uri.parse(baseUrl ?? const String.fromEnvironment('API_BASE_URL', defaultValue: 'https://muh-alfi-swapify.pws.cs.ui.ac.id'));
+  ApiClient({
+    http.Client? client,
+    FlutterSecureStorage? storage,
+    String? baseUrl,
+  }) : _client = client ?? http.Client(),
+       _storage = storage ?? const FlutterSecureStorage(),
+       _base = Uri.parse(
+         baseUrl ??
+             const String.fromEnvironment(
+               'API_BASE_URL',
+               defaultValue: 'https://muh-alfi-swapify.pws.cs.ui.ac.id',
+             ),
+       );
 
   final http.Client _client;
   final FlutterSecureStorage _storage;
@@ -30,7 +39,11 @@ class ApiClient {
   Future<void> restore() async {
     final data = await _storage.read(key: _storageKey);
     if (data != null) {
-      try { _cookies.addAll(Map<String, String>.from(jsonDecode(data) as Map)); } catch (_) { await clear(); }
+      try {
+        _cookies.addAll(Map<String, String>.from(jsonDecode(data) as Map));
+      } catch (_) {
+        await clear();
+      }
     }
   }
 
@@ -51,12 +64,21 @@ class ApiClient {
       final name = pair.substring(0, index).trim();
       if (name != 'sessionid' && name != 'csrftoken') continue;
       final value = pair.substring(index + 1).trim();
-      if (value.isEmpty || part.toLowerCase().contains('max-age=0')) { _cookies.remove(name); } else { _cookies[name] = value; }
+      if (value.isEmpty || part.toLowerCase().contains('max-age=0')) {
+        _cookies.remove(name);
+      } else {
+        _cookies[name] = value;
+      }
     }
     await _storage.write(key: _storageKey, value: jsonEncode(_cookies));
   }
 
-  Future<Map<String, dynamic>> request(String method, String path, {Map<String, dynamic>? data, XFile? photo}) async {
+  Future<Map<String, dynamic>> request(
+    String method,
+    String path, {
+    Map<String, dynamic>? data,
+    XFile? photo,
+  }) async {
     if (method != 'GET' && !_cookies.containsKey('csrftoken')) {
       await request('GET', 'auth/csrf/');
     }
@@ -64,40 +86,86 @@ class ApiClient {
     final http.BaseRequest req;
     if (photo != null) {
       final multi = http.MultipartRequest(method, uri);
-      for (final entry in (data ?? {}).entries) { multi.fields[entry.key] = entry.value.toString(); }
+      for (final entry in (data ?? {}).entries) {
+        multi.fields[entry.key] = entry.value.toString();
+      }
       final bytes = await photo.readAsBytes();
       final ext = photo.name.toLowerCase().split('.').last;
-      final type = switch (ext) { 'jpg' || 'jpeg' => 'jpeg', 'png' => 'png', 'webp' => 'webp', _ => '' };
-      if (type.isEmpty || bytes.length > 5 * 1024 * 1024) throw ApiException(0, 'Choose a JPG, PNG, or WebP image up to 5 MB.');
-      multi.files.add(http.MultipartFile.fromBytes('new_profile_picture', bytes, filename: photo.name, contentType: MediaType('image', type)));
+      final type = switch (ext) {
+        'jpg' || 'jpeg' => 'jpeg',
+        'png' => 'png',
+        'webp' => 'webp',
+        _ => '',
+      };
+      if (type.isEmpty || bytes.length > 5 * 1024 * 1024)
+        throw ApiException(0, 'Choose a JPG, PNG, or WebP image up to 5 MB.');
+      multi.files.add(
+        http.MultipartFile.fromBytes(
+          'new_profile_picture',
+          bytes,
+          filename: photo.name,
+          contentType: MediaType('image', type),
+        ),
+      );
       req = multi;
     } else {
       final plain = http.Request(method, uri);
-      if (data != null) { plain.headers['Content-Type'] = 'application/json'; plain.body = jsonEncode(data); }
+      if (data != null) {
+        plain.headers['Content-Type'] = 'application/json';
+        plain.body = jsonEncode(data);
+      }
       req = plain;
     }
     req.headers['Accept'] = 'application/json';
-    if (_cookies.isNotEmpty) req.headers['Cookie'] = _cookies.entries.map((e) => '${e.key}=${e.value}').join('; ');
-    if (method != 'GET' && _cookies['csrftoken'] != null) req.headers['X-CSRFToken'] = _cookies['csrftoken']!;
+    if (_cookies.isNotEmpty)
+      req.headers['Cookie'] = _cookies.entries
+          .map((e) => '${e.key}=${e.value}')
+          .join('; ');
+    if (method != 'GET' && _cookies['csrftoken'] != null)
+      req.headers['X-CSRFToken'] = _cookies['csrftoken']!;
     try {
       final response = await http.Response.fromStream(await _client.send(req));
       await _saveCookies(response);
       dynamic body;
-      try { body = jsonDecode(utf8.decode(response.bodyBytes)); } catch (_) { body = null; }
+      try {
+        body = jsonDecode(utf8.decode(response.bodyBytes));
+      } catch (_) {
+        body = null;
+      }
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw ApiException(response.statusCode, _errorMessage(body, response.statusCode));
+        throw ApiException(
+          response.statusCode,
+          _errorMessage(body, response.statusCode),
+        );
       }
       return body is Map ? Map<String, dynamic>.from(body) : {};
-    } on SocketException { throw ApiException(0, 'Could not connect. Check your connection and try again.'); }
-    on http.ClientException { throw ApiException(0, 'Could not connect. Check your connection and try again.'); }
+    } on SocketException {
+      throw ApiException(
+        0,
+        'Could not connect. Check your connection and try again.',
+      );
+    } on http.ClientException {
+      throw ApiException(
+        0,
+        'Could not connect. Check your connection and try again.',
+      );
+    }
   }
 
   String _errorMessage(dynamic body, int status) {
     if (body is Map) {
-      return body.entries.map((e) {
-        final value = e.value is List ? (e.value as List).join(' ') : e.value.toString();
-        return e.key == 'detail' || e.key == '__all__' || e.key == 'non_field_errors' ? value : '${e.key.toString().replaceAll('_', ' ')}: $value';
-      }).join('\n');
+      return body.entries
+          .map((e) {
+            final value = e.value is List
+                ? (e.value as List).join(' ')
+                : e.value.toString();
+            return e.key == 'detail' ||
+                    e.key == '__all__' ||
+                    e.key == 'non_field_errors'
+                ? value
+                : '${e.key.toString().replaceAll('_', ' ')}: $value';
+          })
+          .join('\n');
     }
     return 'Request failed ($status). Please try again.';
   }

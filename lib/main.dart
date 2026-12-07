@@ -1,20 +1,31 @@
 import 'package:flutter/material.dart';
 
-import 'package:swapify_mobile/core/navigation/navigation_shell.dart';
-import 'package:swapify_mobile/core/theme/app_theme.dart';
+import 'core/api/api_client.dart';
+import 'core/theme/app_theme.dart';
+import 'features/auth/session_controller.dart';
+import 'features/auth/session_gate.dart';
 
-void main() => runApp(const SwapifyApp());
+void main() => runApp(SwapifyApp());
 
-class SwapifyApp extends StatelessWidget {
+class SwapifyApp extends StatefulWidget {
   const SwapifyApp({super.key});
+  @override
+  State<SwapifyApp> createState() => _SwapifyAppState();
+}
+
+class _SwapifyAppState extends State<SwapifyApp> {
+  late final session = SessionController(ApiClient());
+  @override
+  void dispose() {
+    session.dispose();
+    super.dispose();
+  }
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Swapify',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      home: const NavigationShell(),
-    );
-  }
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Swapify',
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.light,
+    home: SessionGate(session: session),
+  );
 }

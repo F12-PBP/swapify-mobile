@@ -15,4 +15,12 @@ class Profile {
   final bool onboardingCompleted;
 }
 
-const styleChoices = <String, String>{'tops': 'Tops', 'bottoms': 'Bottoms', 'dresses': 'Dresses', 'outerwear': 'Outerwear', 'shoes': 'Shoes', 'bags': 'Bags', 'accessories': 'Accessories'};
+const styleChoices = <String, String>{
+  'tops': 'Tops',
+  'bottoms': 'Bottoms',
+  'dresses': 'Dresses',
+  'outerwear': 'Outerwear',
+  'shoes': 'Shoes',
+  'bags': 'Bags',
+  'accessories': 'Accessories',
+};

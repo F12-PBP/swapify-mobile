@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:swapify_mobile/features/auth/session_controller.dart';
 
 import 'package:swapify_mobile/features/catalog/screens/catalog_page.dart';
 import 'package:swapify_mobile/features/chat/screens/chat_page.dart';
@@ -8,7 +9,9 @@ import 'package:swapify_mobile/features/transactions/screens/transactions_page.d
 import 'package:swapify_mobile/core/theme/app_theme.dart';
 
 class NavigationShell extends StatefulWidget {
-  const NavigationShell({super.key});
+  const NavigationShell({super.key, required this.session});
+
+  final SessionController session;
 
   @override
   State<NavigationShell> createState() => _NavigationShellState();
@@ -17,12 +20,12 @@ class NavigationShell extends StatefulWidget {
 class _NavigationShellState extends State<NavigationShell> {
   int _selectedIndex = 0;
 
-  static const _pages = <Widget>[
-    CatalogPage(),
-    SwapsPage(),
-    TransactionsPage(),
-    ChatPage(),
-    ProfilePage(),
+  late final _pages = <Widget>[
+    const CatalogPage(),
+    const SwapsPage(),
+    const TransactionsPage(),
+    const ChatPage(),
+    ProfilePage(session: widget.session),
   ];
 
   @override
