@@ -49,7 +49,7 @@ void main() {
         child: MaterialApp(home: SessionGate(session: session)),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Your next favourite.'), findsOneWidget);
     session.setProfile(completed: false);
     await tester.pumpAndSettle();
@@ -65,7 +65,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(CatalogPage), findsOneWidget);
     await session.logout();
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Your next favourite.'), findsOneWidget);
   });
 }

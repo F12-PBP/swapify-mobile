@@ -29,7 +29,13 @@ void main() {
       ),
     );
     expect(find.byType(CatalogPage), findsOneWidget);
+    final start = tester.getTopLeft(find.byType(ProfilePage)).dx;
     await tester.tap(find.text('Profile').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    final midway = tester.getTopLeft(find.byType(ProfilePage)).dx;
+    expect(midway, lessThan(start));
+    expect(midway, greaterThan(0));
     await tester.pumpAndSettle();
     expect(find.text('Alex'), findsOneWidget);
     expect(find.text('@alex'), findsOneWidget);

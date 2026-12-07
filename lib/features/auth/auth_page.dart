@@ -338,7 +338,7 @@ class WelcomePage extends StatelessWidget {
                               alignment: Alignment.centerLeft,
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
-                                child: _WelcomeLogo(),
+                                child: BrandLogo(),
                               ),
                             ),
                           ),
@@ -430,7 +430,7 @@ class WelcomePage extends StatelessWidget {
                         child: SizedBox(
                           width: 190.273,
                           height: 224.364,
-                          child: Image.asset('${assetPath}welcome_mascot.png'),
+                          child: const _BouncingSwapy(),
                         ),
                       ),
                       const Spacer(),
@@ -457,58 +457,102 @@ class WelcomePage extends StatelessWidget {
   );
 }
 
-class _WelcomeLogo extends StatelessWidget {
-  const _WelcomeLogo();
+class _BouncingSwapy extends StatefulWidget {
+  const _BouncingSwapy();
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 32,
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: 56.448,
-          height: 13.709,
-          child: ClipRect(
-            child: Stack(
-              clipBehavior: Clip.hardEdge,
-              children: [
-                Positioned(
-                  left: -11.973,
-                  top: -36.987,
-                  width: 79.79,
-                  height: 87.68,
-                  child: Image.asset(
-                    '${assetPath}welcome_brand.png',
-                    fit: BoxFit.fill,
+  State<_BouncingSwapy> createState() => _BouncingSwapyState();
+}
+
+class _BouncingSwapyState extends State<_BouncingSwapy>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (AppMotion.reduced(context)) {
+      _controller.stop();
+      _controller.value = 0;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    builder: (context, child) {
+      final t = _controller.value;
+      final double height;
+      if (t < .38) {
+        height = Curves.easeOutCubic.transform(t / .38);
+      } else if (t < .70) {
+        height = 1 - Curves.easeInCubic.transform((t - .38) / .32);
+      } else {
+        height = 0;
+      }
+      final squash = t >= .70 && t < .88
+          ? 1 - ((t - .77).abs() / .11).clamp(0.0, 1.0)
+          : 0.0;
+      return Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          Positioned(
+            bottom: 0,
+            child: Opacity(
+              opacity: 1 - .55 * height,
+              child: Transform.scale(
+                scale: 1 - .32 * height,
+                child: ClipRect(
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    heightFactor: .12,
+                    child: Image.asset(
+                      '${assetPath}welcome_mascot.png',
+                      width: 190.273,
+                      height: 224.364,
+                    ),
                   ),
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: 4),
-        const Text(
-          'Swapify',
-          style: TextStyle(
-            fontFamily: 'Fraunces',
-            fontSize: 25.6,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -1.2,
-            color: darkRed,
+          Transform.translate(
+            offset: Offset(0, -height * 30),
+            child: Transform(
+              alignment: Alignment.bottomCenter,
+              transform: Matrix4.diagonal3Values(
+                1 + .035 * squash,
+                1 - .035 * squash,
+                1,
+              ),
+              child: ClipRect(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  heightFactor: .86,
+                  child: Image.asset(
+                    '${assetPath}welcome_mascot.png',
+                    width: 190.273,
+                    height: 224.364,
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
-        const Text(
-          '.',
-          style: TextStyle(
-            fontFamily: 'Fraunces',
-            fontSize: 25.6,
-            fontWeight: FontWeight.w600,
-            color: SwapifyColors.secondary,
-          ),
-        ),
-      ],
-    ),
+        ],
+      );
+    },
   );
 }
 

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/motion/app_motion.dart';
@@ -11,39 +10,56 @@ const fieldFill = Color(0xfff5f3f3);
 
 class BrandLogo extends StatelessWidget {
   const BrandLogo({super.key});
+
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Transform.rotate(
-        angle: -0.314,
-        child: SizedBox(
-          width: 24,
-          height: 24,
-          child: SvgPicture.asset('${assetPath}logo.svg'),
+  Widget build(BuildContext context) => SizedBox(
+    height: 32,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 56.448,
+          height: 13.709,
+          child: ClipRect(
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                Positioned(
+                  left: -11.973,
+                  top: -36.987,
+                  width: 79.79,
+                  height: 87.68,
+                  child: Image.asset(
+                    '${assetPath}welcome_brand.png',
+                    fit: BoxFit.fill,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
-      const SizedBox(width: 6),
-      const Text(
-        'Swapify',
-        style: TextStyle(
-          fontFamily: 'Fraunces',
-          fontSize: 25.6,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -1.2,
-          color: darkRed,
+        const SizedBox(width: 4),
+        const Text(
+          'Swapify',
+          style: TextStyle(
+            fontFamily: 'Fraunces',
+            fontSize: 25.6,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -1.2,
+            color: darkRed,
+          ),
         ),
-      ),
-      const Text(
-        '.',
-        style: TextStyle(
-          fontFamily: 'Fraunces',
-          fontSize: 25.6,
-          fontWeight: FontWeight.w600,
-          color: SwapifyColors.secondary,
+        const Text(
+          '.',
+          style: TextStyle(
+            fontFamily: 'Fraunces',
+            fontSize: 25.6,
+            fontWeight: FontWeight.w600,
+            color: SwapifyColors.secondary,
+          ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }
 

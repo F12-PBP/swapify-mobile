@@ -21,7 +21,30 @@ class OnboardingPage extends StatefulWidget {
 }
 
 class _OnboardingPageState extends State<OnboardingPage> {
+  final _pages = PageController();
   int step = 1;
+
+  void changeStep(int next) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => step = next);
+    final duration = AppMotion.duration(context, AppMotion.transition);
+    if (duration == Duration.zero) {
+      _pages.jumpToPage(next - 1);
+    } else {
+      _pages.animateToPage(
+        next - 1,
+        duration: duration,
+        curve: AppMotion.curve,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.white,
@@ -29,18 +52,21 @@ class _OnboardingPageState extends State<OnboardingPage> {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 430),
-          child: ProfileForm(
-            session: widget.session,
-            mode: step == 1
-                ? FormMode.details
-                : step == 2
-                ? FormMode.location
-                : FormMode.preferences,
-            onboardingStep: step,
-            onBack: step > 1 ? () => setState(() => step--) : null,
-            onSaved: () {
-              if (step < 3) setState(() => step++);
-            },
+          child: PageView(
+            controller: _pages,
+            physics: const NeverScrollableScrollPhysics(),
+            children: [
+              for (var index = 1; index <= 3; index++)
+                ProfileForm(
+                  session: widget.session,
+                  mode: FormMode.values[index - 1],
+                  onboardingStep: index,
+                  onBack: index > 1 ? () => changeStep(index - 1) : null,
+                  onSaved: () {
+                    if (index < 3 && step == index) changeStep(index + 1);
+                  },
+                ),
+            ],
           ),
         ),
       ),
@@ -70,7 +96,10 @@ class ProfileForm extends StatefulWidget {
   State<ProfileForm> createState() => _ProfileFormState();
 }
 
-class _ProfileFormState extends State<ProfileForm> {
+class _ProfileFormState extends State<ProfileForm>
+    with AutomaticKeepAliveClientMixin<ProfileForm> {
+  @override
+  bool get wantKeepAlive => widget.onboardingStep != null;
   final form = GlobalKey<FormState>();
   late TextEditingController name, bio, district, city, province;
   late Set<String> selected;
@@ -224,6 +253,7 @@ class _ProfileFormState extends State<ProfileForm> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final onboarding = widget.onboardingStep != null;
     final title = switch (widget.mode) {
       FormMode.details =>

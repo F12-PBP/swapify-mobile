@@ -28,7 +28,7 @@ class FakeSession extends SessionController {
     : super(
         ApiClient(
           client: MockClient(
-            (_) async => http.Response('{\"results\":[],\"count\":0}', 200),
+            (_) async => http.Response('{"results":[],"count":0}', 200),
           ),
         ),
       ) {
@@ -62,17 +62,19 @@ void main() {
             w.image is AssetImage &&
             (w.image as AssetImage).assetName.endsWith('welcome_mascot.png'),
       ),
-      findsOneWidget,
+      findsWidgets,
     );
     expect(
       find.textContaining('A community of thoughtful swappers'),
       findsNothing,
     );
     await tester.tap(find.text('Explore'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(CatalogPage), findsOneWidget);
     await tester.pageBack();
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.ensureVisible(find.text('I already have an account'));
     await tester.tap(find.text('I already have an account'));
     await tester.pumpAndSettle();
@@ -90,6 +92,39 @@ void main() {
       'alex',
     );
     expect(find.text('Confirm Password'), findsOneWidget);
+  });
+
+  testWidgets('welcome mascot hops and respects reduced motion', (
+    tester,
+  ) async {
+    final session = FakeSession();
+    addTearDown(session.dispose);
+    Widget app(bool reduced) => MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduced),
+        child: AuthPage(session: session),
+      ),
+    );
+    final mascot = find
+        .byWidgetPredicate(
+          (widget) =>
+              widget is Image &&
+              widget.image is AssetImage &&
+              (widget.image as AssetImage).assetName.endsWith(
+                'welcome_mascot.png',
+              ),
+        )
+        .last;
+    await tester.pumpWidget(app(false));
+    await tester.pump();
+    final start = tester.getTopLeft(mascot).dy;
+    await tester.pump(const Duration(milliseconds: 608));
+    expect(tester.getTopLeft(mascot).dy, lessThan(start));
+    await tester.pumpWidget(app(true));
+    await tester.pump();
+    final still = tester.getTopLeft(mascot).dy;
+    await tester.pump(const Duration(milliseconds: 608));
+    expect(tester.getTopLeft(mascot).dy, still);
   });
 
   testWidgets('selected photo appears before onboarding is submitted', (
@@ -165,9 +200,18 @@ void main() {
     expect(find.text('First, a little hello.'), findsOneWidget);
     await tester.ensureVisible(find.text('Next'));
     await tester.tap(find.text('Next'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    final position = tester
+        .widget<PageView>(find.byType(PageView))
+        .controller!
+        .position;
+    expect(position.pixels, greaterThan(0));
+    expect(position.pixels, lessThan(position.viewportDimension));
     await tester.pumpAndSettle();
     expect(session.savedSteps, [1]);
     expect(find.text('Good finds, closer to home.'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).at(1), 'Depok');
     await tester.ensureVisible(find.text('Back'));
     await tester.tap(find.text('Back'));
     await tester.pumpAndSettle();
@@ -176,7 +220,10 @@ void main() {
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
     final fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(1), 'Depok');
+    expect(
+      tester.widget<TextFormField>(fields.at(1)).controller!.text,
+      'Depok',
+    );
     await tester.enterText(fields.at(2), 'West Java');
     await tester.tap(find.byType(Checkbox));
     await tester.ensureVisible(find.text('Next'));

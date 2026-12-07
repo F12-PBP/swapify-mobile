@@ -43,13 +43,26 @@ class _NavigationShellState extends State<NavigationShell> {
                 ignoring: index != _selectedIndex,
                 child: ExcludeSemantics(
                   excluding: index != _selectedIndex,
-                  child: AnimatedOpacity(
-                    opacity: index == _selectedIndex ? 1 : 0,
+                  child: AnimatedSlide(
+                    offset: Offset(
+                      index == _selectedIndex
+                          ? 0
+                          : (index < _selectedIndex ? -.16 : .16),
+                      0,
+                    ),
                     duration: AppMotion.duration(context, AppMotion.transition),
                     curve: AppMotion.curve,
-                    child: TickerMode(
-                      enabled: index == _selectedIndex,
-                      child: _pages[index],
+                    child: AnimatedOpacity(
+                      opacity: index == _selectedIndex ? 1 : 0,
+                      duration: AppMotion.duration(
+                        context,
+                        AppMotion.transition,
+                      ),
+                      curve: AppMotion.curve,
+                      child: TickerMode(
+                        enabled: index == _selectedIndex,
+                        child: _pages[index],
+                      ),
                     ),
                   ),
                 ),
