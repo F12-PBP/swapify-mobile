@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -56,12 +57,14 @@ class ProfileForm extends StatefulWidget {
     this.onboardingStep,
     this.onSaved,
     this.onBack,
+    this.pickImage,
   });
   final SessionController session;
   final FormMode mode;
   final int? onboardingStep;
   final VoidCallback? onSaved;
   final VoidCallback? onBack;
+  final Future<XFile?> Function()? pickImage;
   @override
   State<ProfileForm> createState() => _ProfileFormState();
 }
@@ -73,6 +76,8 @@ class _ProfileFormState extends State<ProfileForm> {
   bool agreement = false, busy = false, resolving = false;
   String? error, locationToken;
   XFile? photo;
+  Uint8List? photoBytes;
+  bool pickingPhoto = false;
   @override
   void initState() {
     super.initState();
@@ -183,11 +188,36 @@ class _ProfileFormState extends State<ProfileForm> {
   }
 
   Future<void> pickPhoto() async {
+    setState(() {
+      pickingPhoto = true;
+      error = null;
+    });
     try {
-      final file = await ImagePicker().pickImage(source: ImageSource.gallery);
-      if (mounted && file != null) setState(() => photo = file);
-    } catch (_) {
-      if (mounted) setState(() => error = 'Could not select a photo.');
+      final file =
+          await (widget.pickImage?.call() ??
+              ImagePicker().pickImage(source: ImageSource.gallery));
+      if (file == null) return;
+      final extension = file.name.toLowerCase().split('.').last;
+      if (!['jpg', 'jpeg', 'png', 'webp'].contains(extension) ||
+          await file.length() > 5 * 1024 * 1024) {
+        throw Exception('Choose a JPG, PNG, or WebP image up to 5 MB.');
+      }
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+        throw Exception('Choose a JPG, PNG, or WebP image up to 5 MB.');
+      }
+      if (mounted) {
+        setState(() {
+          photo = file;
+          photoBytes = bytes;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => error = e.toString().replaceFirst('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) setState(() => pickingPhoto = false);
     }
   }
 
@@ -324,21 +354,50 @@ class _ProfileFormState extends State<ProfileForm> {
                   if (widget.mode == FormMode.details) ...[
                     if (onboarding) ...[
                       InkWell(
-                        onTap: busy ? null : pickPhoto,
+                        onTap: busy || pickingPhoto ? null : pickPhoto,
                         child: Row(
                           children: [
-                            CircleAvatar(
-                              radius: 36,
-                              backgroundColor: const Color(0xffefeee6),
-                              child: Text(
-                                name.text.isEmpty
-                                    ? '?'
-                                    : name.text[0].toUpperCase(),
-                                style: const TextStyle(
-                                  fontFamily: 'Fraunces',
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 24,
-                                  color: Color(0xff534d31),
+                            SizedBox(
+                              width: 72,
+                              height: 72,
+                              child: ClipOval(
+                                child: Builder(
+                                  builder: (context) {
+                                    final existingUrl =
+                                        widget.session.profile?.photoUrl;
+                                    Widget fallback() => ColoredBox(
+                                      color: const Color(0xffefeee6),
+                                      child: Center(
+                                        child: Text(
+                                          name.text.isEmpty
+                                              ? '?'
+                                              : name.text[0].toUpperCase(),
+                                          style: const TextStyle(
+                                            fontFamily: 'Fraunces',
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 24,
+                                            color: Color(0xff534d31),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                    if (photoBytes != null) {
+                                      return Image.memory(
+                                        photoBytes!,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => fallback(),
+                                      );
+                                    }
+                                    if (existingUrl != null &&
+                                        existingUrl.isNotEmpty) {
+                                      return Image.network(
+                                        existingUrl,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => fallback(),
+                                      );
+                                    }
+                                    return fallback();
+                                  },
                                 ),
                               ),
                             ),
@@ -655,7 +714,9 @@ class _ProfileFormState extends State<ProfileForm> {
                               : onboarding
                               ? 'Finish'
                               : 'Save changes',
-                          onPressed: busy || resolving ? null : submit,
+                          onPressed: busy || resolving || pickingPhoto
+                              ? null
+                              : submit,
                         ),
                       ),
                     ],

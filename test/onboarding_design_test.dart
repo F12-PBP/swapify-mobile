@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
@@ -7,11 +10,23 @@ import 'package:swapify_mobile/features/auth/session_controller.dart';
 import 'package:swapify_mobile/features/profile/profile.dart';
 import 'package:swapify_mobile/features/profile/profile_forms.dart';
 
+class PhotoFile extends XFile {
+  PhotoFile(this.bytes) : super('photo.png');
+  final Uint8List bytes;
+  @override
+  String get name => 'photo.png';
+  @override
+  Future<int> length() async => bytes.length;
+  @override
+  Future<Uint8List> readAsBytes() async => bytes;
+}
+
 class FakeSession extends SessionController {
   FakeSession() : super(ApiClient()) {
     profile = Profile.fromJson({'username': 'alex', 'display_name': 'Alex'});
   }
   final List<int> savedSteps = [];
+  XFile? savedPhoto;
   @override
   Future<void> onboard(
     int step,
@@ -19,6 +34,7 @@ class FakeSession extends SessionController {
     XFile? photo,
   }) async {
     savedSteps.add(step);
+    savedPhoto = photo;
   }
 }
 
@@ -30,6 +46,10 @@ void main() {
     addTearDown(session.dispose);
     await tester.pumpWidget(MaterialApp(home: AuthPage(session: session)));
     expect(find.text('Your next favourite.'), findsOneWidget);
+    expect(
+      find.textContaining('A community of thoughtful swappers'),
+      findsNothing,
+    );
     await tester.ensureVisible(find.text('I already have an account'));
     await tester.tap(find.text('I already have an account'));
     await tester.pumpAndSettle();
@@ -39,6 +59,46 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Welcome, swapper!'), findsOneWidget);
     expect(find.text('Confirm Password'), findsOneWidget);
+  });
+
+  testWidgets('selected photo appears before onboarding is submitted', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final session = FakeSession();
+    addTearDown(session.dispose);
+    final bytes = (await rootBundle.load('assets/images/onboarding/knit.png'))
+        .buffer
+        .asUint8List();
+    final selected = PhotoFile(bytes);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ProfileForm(
+            session: session,
+            mode: FormMode.details,
+            onboardingStep: 1,
+            pickImage: () async => selected,
+            onSaved: () {},
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Add a profile photo'), findsOneWidget);
+    await tester.tap(find.text('Add a profile photo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Photo selected'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Image && widget.image is MemoryImage,
+      ),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text('Next'));
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(session.savedPhoto, same(selected));
   });
 
   testWidgets('style choices fit a narrow phone', (tester) async {
