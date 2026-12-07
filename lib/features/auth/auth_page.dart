@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../catalog/screens/catalog_page.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/motion/app_motion.dart';
 import 'auth_widgets.dart';
 import 'session_controller.dart';
 
@@ -65,184 +66,225 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (welcome) {
-      return WelcomePage(
-        onSignIn: () => setState(() {
-          welcome = false;
-          register = false;
-        }),
-        onRegister: () => setState(() {
-          welcome = false;
-          register = true;
-        }),
-      );
-    }
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 430),
-            child: LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 8,
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: AppMotion.duration(context, AppMotion.transition),
+    switchInCurve: AppMotion.curve,
+    switchOutCurve: Curves.easeIn,
+    child: welcome
+        ? WelcomePage(
+            key: const ValueKey('welcome'),
+            onSignIn: () => setState(() {
+              welcome = false;
+              register = false;
+            }),
+            onRegister: () => setState(() {
+              welcome = false;
+              register = true;
+            }),
+          )
+        : KeyedSubtree(key: const ValueKey('auth'), child: _buildForm(context)),
+  );
+
+  Widget _buildForm(BuildContext context) => Scaffold(
+    backgroundColor: Colors.white,
+    body: SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 430),
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 16,
                 ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: constraints.maxHeight - 16,
-                  ),
-                  child: IntrinsicHeight(
-                    child: Form(
-                      key: form,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              if (register)
-                                IconButton(
-                                  onPressed: busy
-                                      ? null
-                                      : () => setState(() {
-                                          register = false;
-                                          error = null;
-                                        }),
-                                  icon: const Icon(Icons.arrow_back),
-                                  style: IconButton.styleFrom(
-                                    backgroundColor: fieldFill,
-                                  ),
-                                )
-                              else
-                                const BrandLogo(),
-                            ],
+                child: IntrinsicHeight(
+                  child: Form(
+                    key: form,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            if (register)
+                              IconButton(
+                                onPressed: busy
+                                    ? null
+                                    : () => setState(() {
+                                        register = false;
+                                        error = null;
+                                      }),
+                                icon: const Icon(Icons.arrow_back),
+                                style: IconButton.styleFrom(
+                                  backgroundColor: fieldFill,
+                                ),
+                              )
+                            else
+                              const BrandLogo(),
+                          ],
+                        ),
+                        SizedBox(height: register ? 20 : 36),
+                        AnimatedSwitcher(
+                          duration: AppMotion.duration(
+                            context,
+                            AppMotion.transition,
                           ),
-                          SizedBox(height: register ? 20 : 36),
-                          DesignHeading(
+                          switchInCurve: AppMotion.curve,
+                          switchOutCurve: Curves.easeIn,
+                          child: DesignHeading(
+                            key: ValueKey(register),
                             title: register
                                 ? 'Welcome, swapper!'
                                 : 'Hello again.',
                             subtitle: 'Your wardrobe’s next favourite is waiting for you.',
                           ),
-                          const SizedBox(height: 20),
-                          if (register) ...[
-                            DesignField(
-                              label: 'Name',
-                              hint: 'Enter your name here...',
-                              controller: name,
-                              validator: requiredField,
-                              textCapitalization: TextCapitalization.words,
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                          DesignField(
-                            label: 'Username',
-                            hint: 'Enter your username here...',
-                            controller: username,
-                            validator: requiredField,
+                        ),
+                        const SizedBox(height: 20),
+                        AnimatedSize(
+                          duration: AppMotion.duration(
+                            context,
+                            AppMotion.transition,
                           ),
-                          const SizedBox(height: 12),
-                          DesignField(
-                            label: 'Password',
-                            hint: 'Enter your password here...',
-                            controller: password,
-                            obscureText: obscure,
-                            validator: requiredField,
-                            suffix: IconButton(
-                              onPressed: () =>
-                                  setState(() => obscure = !obscure),
-                              icon: Icon(
-                                obscure
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                                size: 19,
-                                color: const Color(0xff988385),
-                              ),
-                            ),
-                          ),
-                          if (register) ...[
-                            const SizedBox(height: 12),
-                            DesignField(
-                              label: 'Confirm Password',
-                              hint: 'Enter your password again here...',
-                              controller: confirm,
-                              obscureText: true,
-                              validator: (v) => v != password.text
-                                  ? 'Passwords do not match.'
-                                  : requiredField(v),
-                            ),
-                            const SizedBox(height: 16),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: Checkbox(
-                                    value: agreement,
-                                    onChanged: (v) =>
-                                        setState(() => agreement = v ?? false),
-                                    activeColor: darkRed,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                const Expanded(
-                                  child: Text(
-                                    'I agree to swap honestly, describe items accurately, and respect our community guidelines.',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: mutedText,
+                          curve: AppMotion.curve,
+                          alignment: Alignment.topCenter,
+                          child: register
+                              ? Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    DesignField(
+                                      label: 'Name',
+                                      hint: 'Enter your name here...',
+                                      controller: name,
+                                      validator: requiredField,
+                                      textCapitalization:
+                                          TextCapitalization.words,
                                     ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                          if (error != null) ...[
-                            const SizedBox(height: 12),
-                            Text(
-                              error!,
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.error,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 20),
-                          DesignButton(
-                            label: busy
-                                ? 'Please wait…'
-                                : register
-                                ? 'Create account'
-                                : 'Sign in',
-                            onPressed: busy ? null : submit,
-                          ),
-                          if (!register) const Spacer(),
-                          const SizedBox(height: 20),
-                          Center(
-                            child: TextButton(
-                              onPressed: busy
-                                  ? null
-                                  : () => setState(() {
-                                      register = !register;
-                                      error = null;
-                                    }),
-                              child: Text(
-                                register
-                                    ? 'Already part of the community?  Sign in'
-                                    : 'New to Swapify?  Create an account',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: darkRed,
-                                ),
-                              ),
+                                    const SizedBox(height: 12),
+                                  ],
+                                )
+                              : const SizedBox(width: double.infinity),
+                        ),
+                        DesignField(
+                          label: 'Username',
+                          hint: 'Enter your username here...',
+                          controller: username,
+                          validator: requiredField,
+                        ),
+                        const SizedBox(height: 12),
+                        DesignField(
+                          label: 'Password',
+                          hint: 'Enter your password here...',
+                          controller: password,
+                          obscureText: obscure,
+                          validator: requiredField,
+                          suffix: IconButton(
+                            onPressed: () => setState(() => obscure = !obscure),
+                            icon: Icon(
+                              obscure
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
+                              size: 19,
+                              color: const Color(0xff988385),
                             ),
                           ),
+                        ),
+                        AnimatedSize(
+                          duration: AppMotion.duration(
+                            context,
+                            AppMotion.transition,
+                          ),
+                          curve: AppMotion.curve,
+                          alignment: Alignment.topCenter,
+                          child: register
+                              ? Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    const SizedBox(height: 12),
+                                    DesignField(
+                                      label: 'Confirm Password',
+                                      hint: 'Enter your password again here...',
+                                      controller: confirm,
+                                      obscureText: true,
+                                      validator: (v) => v != password.text
+                                          ? 'Passwords do not match.'
+                                          : requiredField(v),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        SizedBox(
+                                          width: 24,
+                                          height: 24,
+                                          child: Checkbox(
+                                            value: agreement,
+                                            onChanged: (v) => setState(
+                                              () => agreement = v ?? false,
+                                            ),
+                                            activeColor: darkRed,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        const Expanded(
+                                          child: Text(
+                                            'I agree to swap honestly, describe items accurately, and respect our community guidelines.',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: mutedText,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                )
+                              : const SizedBox(width: double.infinity),
+                        ),
+                        if (error != null) ...[
                           const SizedBox(height: 12),
+                          Text(
+                            error!,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                              fontSize: 13,
+                            ),
+                          ),
                         ],
-                      ),
+                        const SizedBox(height: 20),
+                        DesignButton(
+                          label: busy
+                              ? 'Please wait…'
+                              : register
+                              ? 'Create account'
+                              : 'Sign in',
+                          onPressed: busy ? null : submit,
+                        ),
+                        if (!register) const Spacer(),
+                        const SizedBox(height: 20),
+                        Center(
+                          child: TextButton(
+                            onPressed: busy
+                                ? null
+                                : () => setState(() {
+                                    register = !register;
+                                    error = null;
+                                  }),
+                            child: Text(
+                              register
+                                  ? 'Already part of the community?  Sign in'
+                                  : 'New to Swapify?  Create an account',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: darkRed,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                     ),
                   ),
                 ),
@@ -251,8 +293,8 @@ class _AuthPageState extends State<AuthPage> {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class WelcomePage extends StatelessWidget {

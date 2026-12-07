@@ -68,9 +68,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Hello again.'), findsOneWidget);
     expect(find.text('Username'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, 'alex');
     await tester.tap(find.text('New to Swapify?  Create an account'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome, swapper!'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextFormField>(find.byType(TextFormField).at(1))
+          .controller
+          ?.text,
+      'alex',
+    );
     expect(find.text('Confirm Password'), findsOneWidget);
   });
 

@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../auth/auth_widgets.dart';
+import '../../core/motion/app_motion.dart';
 
 import '../auth/auth_page.dart';
 import '../auth/session_controller.dart';
@@ -334,7 +335,12 @@ class _ProfileFormState extends State<ProfileForm> {
                       children: List.generate(
                         3,
                         (i) => Expanded(
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: AppMotion.duration(
+                              context,
+                              AppMotion.transition,
+                            ),
+                            curve: AppMotion.curve,
                             height: 4,
                             margin: EdgeInsets.only(right: i == 2 ? 0 : 6),
                             decoration: BoxDecoration(
@@ -349,7 +355,16 @@ class _ProfileFormState extends State<ProfileForm> {
                     ),
                     const SizedBox(height: 20),
                   ],
-                  DesignHeading(title: title, subtitle: subtitle),
+                  AnimatedSwitcher(
+                    duration: AppMotion.duration(context, AppMotion.transition),
+                    switchInCurve: AppMotion.curve,
+                    switchOutCurve: Curves.easeIn,
+                    child: DesignHeading(
+                      key: ValueKey(widget.mode),
+                      title: title,
+                      subtitle: subtitle,
+                    ),
+                  ),
                   const SizedBox(height: 20),
                   if (widget.mode == FormMode.details) ...[
                     if (onboarding) ...[
@@ -360,44 +375,56 @@ class _ProfileFormState extends State<ProfileForm> {
                             SizedBox(
                               width: 72,
                               height: 72,
-                              child: ClipOval(
-                                child: Builder(
-                                  builder: (context) {
-                                    final existingUrl =
-                                        widget.session.profile?.photoUrl;
-                                    Widget fallback() => ColoredBox(
-                                      color: const Color(0xffefeee6),
-                                      child: Center(
-                                        child: Text(
-                                          name.text.isEmpty
-                                              ? '?'
-                                              : name.text[0].toUpperCase(),
-                                          style: const TextStyle(
-                                            fontFamily: 'Fraunces',
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 24,
-                                            color: Color(0xff534d31),
+                              child: AnimatedSwitcher(
+                                duration: AppMotion.duration(
+                                  context,
+                                  AppMotion.transition,
+                                ),
+                                switchInCurve: AppMotion.curve,
+                                child: ClipOval(
+                                  key: photoBytes == null
+                                      ? ValueKey(
+                                          widget.session.profile?.photoUrl,
+                                        )
+                                      : ObjectKey(photoBytes),
+                                  child: Builder(
+                                    builder: (context) {
+                                      final existingUrl =
+                                          widget.session.profile?.photoUrl;
+                                      Widget fallback() => ColoredBox(
+                                        color: const Color(0xffefeee6),
+                                        child: Center(
+                                          child: Text(
+                                            name.text.isEmpty
+                                                ? '?'
+                                                : name.text[0].toUpperCase(),
+                                            style: const TextStyle(
+                                              fontFamily: 'Fraunces',
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 24,
+                                              color: Color(0xff534d31),
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    );
-                                    if (photoBytes != null) {
-                                      return Image.memory(
-                                        photoBytes!,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, _, _) => fallback(),
                                       );
-                                    }
-                                    if (existingUrl != null &&
-                                        existingUrl.isNotEmpty) {
-                                      return Image.network(
-                                        existingUrl,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, _, _) => fallback(),
-                                      );
-                                    }
-                                    return fallback();
-                                  },
+                                      if (photoBytes != null) {
+                                        return Image.memory(
+                                          photoBytes!,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) => fallback(),
+                                        );
+                                      }
+                                      if (existingUrl != null &&
+                                          existingUrl.isNotEmpty) {
+                                        return Image.network(
+                                          existingUrl,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) => fallback(),
+                                        );
+                                      }
+                                      return fallback();
+                                    },
+                                  ),
                                 ),
                               ),
                             ),
@@ -591,75 +618,92 @@ class _ProfileFormState extends State<ProfileForm> {
                                   60) /
                               3 /
                               1.14,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(16),
-                            onTap: () => setState(() {
-                              if (active) {
-                                selected.remove(value);
-                              } else {
-                                selected.add(value);
-                              }
-                            }),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: active
-                                    ? const Color(0xfffbf4f5)
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: active
-                                      ? darkRed
-                                      : const Color(0xffede8e8),
-                                  width: active ? 1.5 : 1,
+                          child: Semantics(
+                            selected: active,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () => setState(() {
+                                if (active) {
+                                  selected.remove(value);
+                                } else {
+                                  selected.add(value);
+                                }
+                              }),
+                              child: AnimatedContainer(
+                                duration: AppMotion.duration(
+                                  context,
+                                  AppMotion.quick,
                                 ),
-                              ),
-                              child: Stack(
-                                children: [
-                                  Center(
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        SizedBox(
-                                          width: 28,
-                                          height: 28,
-                                          child: SvgPicture.asset(
-                                            '$assetPath$value.svg',
-                                            colorFilter: ColorFilter.mode(
-                                              active
+                                curve: AppMotion.curve,
+                                decoration: BoxDecoration(
+                                  color: active
+                                      ? const Color(0xfffbf4f5)
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: active
+                                        ? darkRed
+                                        : const Color(0xffede8e8),
+                                    width: active ? 1.5 : 1,
+                                  ),
+                                ),
+                                child: Stack(
+                                  children: [
+                                    Center(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          SizedBox(
+                                            width: 28,
+                                            height: 28,
+                                            child: SvgPicture.asset(
+                                              '$assetPath$value.svg',
+                                              colorFilter: ColorFilter.mode(
+                                                active
+                                                    ? darkRed
+                                                    : const Color(0xff514344),
+                                                BlendMode.srcIn,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            styleChoices[value]!,
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              color: active
                                                   ? darkRed
                                                   : const Color(0xff514344),
-                                              BlendMode.srcIn,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Positioned(
+                                      right: 8,
+                                      top: 8,
+                                      child: ExcludeSemantics(
+                                        child: AnimatedScale(
+                                          scale: active ? 1 : 0,
+                                          duration: AppMotion.duration(
+                                            context,
+                                            AppMotion.quick,
+                                          ),
+                                          curve: AppMotion.curve,
+                                          child: const CircleAvatar(
+                                            radius: 10,
+                                            backgroundColor: darkRed,
+                                            child: Icon(
+                                              Icons.check,
+                                              size: 14,
+                                              color: Colors.white,
                                             ),
                                           ),
                                         ),
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          styleChoices[value]!,
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            color: active
-                                                ? darkRed
-                                                : const Color(0xff514344),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  if (active)
-                                    const Positioned(
-                                      right: 8,
-                                      top: 8,
-                                      child: CircleAvatar(
-                                        radius: 10,
-                                        backgroundColor: darkRed,
-                                        child: Icon(
-                                          Icons.check,
-                                          size: 14,
-                                          color: Colors.white,
-                                        ),
                                       ),
                                     ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),

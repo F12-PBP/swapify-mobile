@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/motion/app_motion.dart';
 
 const assetPath = 'assets/images/onboarding/';
 const darkRed = SwapifyColors.primary;
@@ -157,27 +158,30 @@ class DesignButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool outline;
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 44,
-    width: double.infinity,
-    child: outline
-        ? OutlinedButton(
-            onPressed: onPressed,
-            style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
-            child: Text(label),
-          )
-        : FilledButton(
-            onPressed: onPressed,
-            style: FilledButton.styleFrom(
-              backgroundColor: darkRed,
-              foregroundColor: Colors.white,
-              padding: EdgeInsets.zero,
-              textStyle: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
+  Widget build(BuildContext context) => PressFeedback(
+    enabled: onPressed != null,
+    child: SizedBox(
+      height: 44,
+      width: double.infinity,
+      child: outline
+          ? OutlinedButton(
+              onPressed: onPressed,
+              style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
+              child: Text(label),
+            )
+          : FilledButton(
+              onPressed: onPressed,
+              style: FilledButton.styleFrom(
+                backgroundColor: darkRed,
+                foregroundColor: Colors.white,
+                padding: EdgeInsets.zero,
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
+              child: Text(label),
             ),
-            child: Text(label),
-          ),
+    ),
   );
 }
