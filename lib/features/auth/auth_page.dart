@@ -365,50 +365,6 @@ class WelcomePage extends StatelessWidget {
                           color: mutedText,
                         ),
                       ),
-                      const SizedBox(height: 20),
-                      Row(
-                        children: [
-                          SizedBox(
-                            width: 96,
-                            height: 30,
-                            child: Stack(
-                              children: [
-                                for (var i = 0; i < 3; i++)
-                                  Positioned(
-                                    left: i * 22.0,
-                                    child: CircleAvatar(
-                                      radius: 15,
-                                      backgroundImage: AssetImage(
-                                        '${assetPath}avatar${i + 1}.png',
-                                      ),
-                                    ),
-                                  ),
-                                const Positioned(
-                                  left: 66,
-                                  child: CircleAvatar(
-                                    radius: 15,
-                                    backgroundColor: Color(0xffefeee6),
-                                    child: Text(
-                                      '+2k',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        color: Color(0xff534d31),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          const Expanded(
-                            child: Text(
-                              'A community of thoughtful swappers.\nA fresh start for every piece.',
-                              style: TextStyle(fontSize: 12, color: mutedText),
-                            ),
-                          ),
-                        ],
-                      ),
                       const Spacer(),
                       const SizedBox(height: 20),
                       DesignButton(
