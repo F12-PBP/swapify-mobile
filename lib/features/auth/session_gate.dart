@@ -4,6 +4,7 @@ import '../../core/navigation/navigation_shell.dart';
 import '../profile/profile_forms.dart';
 import 'auth_page.dart';
 import 'session_controller.dart';
+import 'setup_complete_page.dart';
 
 class SessionGate extends StatefulWidget {
   const SessionGate({super.key, required this.session});
@@ -13,6 +14,8 @@ class SessionGate extends StatefulWidget {
 }
 
 class _SessionGateState extends State<SessionGate> {
+  bool wasOnboarding = false;
+  bool completionDismissed = false;
   @override
   void initState() {
     super.initState();
@@ -47,9 +50,20 @@ class _SessionGateState extends State<SessionGate> {
           ),
         );
       }
-      if (session.profile == null) return AuthPage(session: session);
+      if (session.profile == null) {
+        wasOnboarding = false;
+        completionDismissed = false;
+        return AuthPage(session: session);
+      }
       if (!session.profile!.onboardingCompleted) {
+        wasOnboarding = true;
         return OnboardingPage(session: session);
+      }
+      if (wasOnboarding && !completionDismissed) {
+        return SetupCompletePage(
+          name: session.profile!.displayName,
+          onContinue: () => setState(() => completionDismissed = true),
+        );
       }
       return NavigationShell(session: session);
     },

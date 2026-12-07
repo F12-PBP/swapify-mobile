@@ -1,6 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../auth/auth_widgets.dart';
 
 import '../auth/auth_page.dart';
 import '../auth/session_controller.dart';
@@ -17,35 +22,26 @@ class _OnboardingPageState extends State<OnboardingPage> {
   int step = 1;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Set up your profile'),
-      actions: [
-        TextButton(
-          onPressed: () async {
-            try {
-              await widget.session.logout();
-            } catch (e) {
-              if (context.mounted) {
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(SnackBar(content: Text(e.toString())));
-              }
-            }
-          },
-          child: const Text('Sign out'),
+    backgroundColor: Colors.white,
+    body: SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 430),
+          child: ProfileForm(
+            session: widget.session,
+            mode: step == 1
+                ? FormMode.details
+                : step == 2
+                ? FormMode.location
+                : FormMode.preferences,
+            onboardingStep: step,
+            onBack: step > 1 ? () => setState(() => step--) : null,
+            onSaved: () {
+              if (step < 3) setState(() => step++);
+            },
+          ),
         ),
-      ],
-    ),
-    body: ProfileForm(
-      session: widget.session,
-      mode: step == 1
-          ? FormMode.details
-          : step == 2
-          ? FormMode.location
-          : FormMode.preferences,
-      onboardingStep: step,
-      onSaved: () {
-        if (step < 3) setState(() => step++);
-      },
+      ),
     ),
   );
 }
@@ -59,11 +55,13 @@ class ProfileForm extends StatefulWidget {
     required this.mode,
     this.onboardingStep,
     this.onSaved,
+    this.onBack,
   });
   final SessionController session;
   final FormMode mode;
   final int? onboardingStep;
   final VoidCallback? onSaved;
+  final VoidCallback? onBack;
   @override
   State<ProfileForm> createState() => _ProfileFormState();
 }
@@ -163,7 +161,7 @@ class _ProfileFormState extends State<ProfileForm> {
         await widget.session.onboard(
           widget.onboardingStep!,
           data,
-          photo: photo,
+          photo: widget.onboardingStep == 1 ? photo : null,
         );
       } else if (widget.mode == FormMode.location) {
         await widget.session.location(data);
@@ -184,160 +182,486 @@ class _ProfileFormState extends State<ProfileForm> {
     }
   }
 
+  Future<void> pickPhoto() async {
+    try {
+      final file = await ImagePicker().pickImage(source: ImageSource.gallery);
+      if (mounted && file != null) setState(() => photo = file);
+    } catch (_) {
+      if (mounted) setState(() => error = 'Could not select a photo.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final onboarding = widget.onboardingStep != null;
     final title = switch (widget.mode) {
-      FormMode.details => 'Tell us about yourself',
-      FormMode.location => 'Where do you swap?',
-      FormMode.preferences => 'What do you love to wear?',
+      FormMode.details => 'First, a little hello.',
+      FormMode.location => 'Good finds, closer to home.',
+      FormMode.preferences => 'What feels like you?',
     };
+    final subtitle = switch (widget.mode) {
+      FormMode.details =>
+        'A familiar face and a few thoughtful words make for better exchanges.',
+      FormMode.location => 'Tell us your city so your community can find you. Your exact address is never shared.',
+      FormMode.preferences => 'Choose the pieces you love. You can always explore everything and change these later.',
+    };
+    final order = [
+      'tops',
+      'outerwear',
+      'bottoms',
+      'dresses',
+      'bags',
+      'accessories',
+      'shoes',
+    ];
     return Form(
       key: form,
-      child: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          if (onboarding)
-            Text(
-              'STEP ${widget.onboardingStep} OF 3',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
-              ),
-            ),
-          const SizedBox(height: 12),
-          Text(title, style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          Text(switch (widget.mode) {
-            FormMode.details => 'Give other swappers a little introduction.',
-            FormMode.location => 'Your city helps people find nearby swaps.',
-            FormMode.preferences =>
-              'Choose the categories you are interested in.',
-          }, style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: 24),
-          if (widget.mode == FormMode.details) ...[
-            TextFormField(
-              controller: name,
-              decoration: const InputDecoration(labelText: 'Display name'),
-              validator: requiredField,
-              maxLength: 225,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: bio,
-              decoration: const InputDecoration(
-                labelText: 'About you',
-                alignLabelWithHint: true,
-              ),
-              maxLines: 4,
-              maxLength: 1000,
-            ),
-            if (onboarding)
-              OutlinedButton.icon(
-                onPressed: busy
-                    ? null
-                    : () async {
-                        try {
-                          final file = await ImagePicker().pickImage(
-                            source: ImageSource.gallery,
-                          );
-                          if (mounted && file != null) {
-                            setState(() => photo = file);
-                          }
-                        } catch (e) {
-                          if (mounted) {
-                            setState(() => error = 'Could not select a photo.');
-                          }
-                        }
-                      },
-                icon: const Icon(Icons.add_a_photo_outlined),
-                label: Text(
-                  photo == null
-                      ? 'Add a photo (optional)'
-                      : 'Photo selected: ${photo!.name}',
-                ),
-              ),
-          ],
-          if (widget.mode == FormMode.location) ...[
-            OutlinedButton.icon(
-              onPressed: resolving || busy ? null : detect,
-              icon: const Icon(Icons.my_location),
-              label: Text(resolving ? 'Detecting…' : 'Use my current location'),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: district,
-              decoration: const InputDecoration(
-                labelText: 'District (optional)',
-              ),
-              onChanged: (_) => locationToken = null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: city,
-              decoration: const InputDecoration(labelText: 'City or regency'),
-              validator: requiredField,
-              onChanged: (_) => locationToken = null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: province,
-              decoration: const InputDecoration(labelText: 'Province'),
-              validator: requiredField,
-              onChanged: (_) => locationToken = null,
-            ),
-            if (onboarding)
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                value: agreement,
-                onChanged: (v) => setState(() => agreement = v ?? false),
-                title: const Text(
-                  'I understand that my city is visible on my listings, but my exact address is private.',
-                ),
-              ),
-          ],
-          if (widget.mode == FormMode.preferences)
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: styleChoices.entries
-                  .map(
-                    (e) => FilterChip(
-                      label: Text(e.value),
-                      selected: selected.contains(e.key),
-                      onSelected: (v) => setState(() {
-                        if (v) {
-                          selected.add(e.key);
-                        } else {
-                          selected.remove(e.key);
-                        }
-                      }),
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight - 24),
+            child: IntrinsicHeight(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (onboarding) ...[
+                    Row(
+                      children: [
+                        if (widget.onBack != null)
+                          IconButton(
+                            onPressed: busy ? null : widget.onBack,
+                            icon: const Icon(Icons.arrow_back),
+                            style: IconButton.styleFrom(
+                              backgroundColor: fieldFill,
+                            ),
+                          )
+                        else
+                          const SizedBox(height: 40),
+                        const Spacer(),
+                        TextButton(
+                          onPressed: busy
+                              ? null
+                              : () async {
+                                  try {
+                                    await widget.session.logout();
+                                  } catch (e) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(content: Text(e.toString())),
+                                      );
+                                    }
+                                  }
+                                },
+                          child: const Text(
+                            'Sign out',
+                            style: TextStyle(color: mutedText, fontSize: 12),
+                          ),
+                        ),
+                      ],
                     ),
-                  )
-                  .toList(),
-            ),
-          if (error != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ],
-          const SizedBox(height: 28),
-          FilledButton(
-            onPressed: busy || resolving ? null : submit,
-            child: Text(
-              busy
-                  ? 'Saving…'
-                  : onboarding && widget.onboardingStep != 3
-                  ? 'Continue'
-                  : onboarding
-                  ? 'Finish setup'
-                  : 'Save changes',
+                    const SizedBox(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'Step ${widget.onboardingStep} of 3',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: darkRed,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        Flexible(
+                          child: Text(
+                            switch (widget.mode) {
+                              FormMode.details => 'A little about you',
+                              FormMode.location => 'Your neighbourhood',
+                              FormMode.preferences => 'Your kind of style',
+                            },
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(
+                              color: Color(0xff988385),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: List.generate(
+                        3,
+                        (i) => Expanded(
+                          child: Container(
+                            height: 4,
+                            margin: EdgeInsets.only(right: i == 2 ? 0 : 6),
+                            decoration: BoxDecoration(
+                              color: i < widget.onboardingStep!
+                                  ? darkRed
+                                  : const Color(0xffede8e8),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                  DesignHeading(title: title, subtitle: subtitle),
+                  const SizedBox(height: 20),
+                  if (widget.mode == FormMode.details) ...[
+                    if (onboarding) ...[
+                      InkWell(
+                        onTap: busy ? null : pickPhoto,
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 36,
+                              backgroundColor: const Color(0xffefeee6),
+                              child: Text(
+                                name.text.isEmpty
+                                    ? '?'
+                                    : name.text[0].toUpperCase(),
+                                style: const TextStyle(
+                                  fontFamily: 'Fraunces',
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 24,
+                                  color: Color(0xff534d31),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    photo == null
+                                        ? 'Add a profile photo'
+                                        : 'Photo selected',
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    photo?.name ??
+                                        'Optional — but faces build trust.',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xff988385),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+                    DesignField(
+                      label: 'Display Name',
+                      hint: 'Enter your display name...',
+                      controller: name,
+                      validator: requiredField,
+                      maxLength: 225,
+                    ),
+                    const SizedBox(height: 14),
+                    DesignField(
+                      label: 'About you',
+                      hint: 'Tell the community a bit about your style...',
+                      controller: bio,
+                      maxLines: 4,
+                      maxLength: 1000,
+                    ),
+                  ],
+                  if (widget.mode == FormMode.location) ...[
+                    if (onboarding) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Stack(
+                          alignment: Alignment.bottomCenter,
+                          children: [
+                            SizedBox(
+                              height: 140,
+                              width: double.infinity,
+                              child: Image.asset(
+                                '${assetPath}map.png',
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                            Positioned(
+                              left: 6,
+                              top: 6,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 3,
+                                ),
+                                color: Colors.white,
+                                child: const Text(
+                                  'Example map',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: mutedText,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              right: 4,
+                              bottom: 2,
+                              child: Container(
+                                color: Colors.white,
+                                child: const Text(
+                                  '© OpenStreetMap contributors',
+                                  style: TextStyle(
+                                    fontSize: 8,
+                                    color: mutedText,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              bottom: 10,
+                              child: FilledButton.icon(
+                                onPressed: resolving || busy ? null : detect,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: darkRed,
+                                ),
+                                icon: const Icon(
+                                  Icons.location_on_outlined,
+                                  size: 19,
+                                ),
+                                label: Text(
+                                  resolving ? 'Detecting…' : 'Use my location',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ] else ...[
+                      OutlinedButton.icon(
+                        onPressed: resolving || busy ? null : detect,
+                        icon: const Icon(Icons.my_location),
+                        label: Text(
+                          resolving ? 'Detecting…' : 'Use my current location',
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    DesignField(
+                      label: 'District',
+                      hint: 'Enter district (optional)',
+                      controller: district,
+                      onChanged: (_) => locationToken = null,
+                    ),
+                    const SizedBox(height: 12),
+                    DesignField(
+                      label: 'City',
+                      hint: 'Enter city or regency',
+                      controller: city,
+                      validator: requiredField,
+                      onChanged: (_) => locationToken = null,
+                    ),
+                    const SizedBox(height: 12),
+                    DesignField(
+                      label: 'Province',
+                      hint: 'Enter province',
+                      controller: province,
+                      validator: requiredField,
+                      onChanged: (_) => locationToken = null,
+                    ),
+                    if (onboarding) ...[
+                      const SizedBox(height: 16),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: Checkbox(
+                              value: agreement,
+                              onChanged: (v) =>
+                                  setState(() => agreement = v ?? false),
+                              activeColor: darkRed,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Text(
+                              'I understand that my city is visible on my listings, but my exact address is private.',
+                              style: TextStyle(fontSize: 12, color: mutedText),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                  if (widget.mode == FormMode.preferences) ...[
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: order.map((value) {
+                        final active = selected.contains(value);
+                        return SizedBox(
+                          width:
+                              (math.min(MediaQuery.sizeOf(context).width, 430) -
+                                  60) /
+                              3,
+                          height:
+                              (math.min(MediaQuery.sizeOf(context).width, 430) -
+                                  60) /
+                              3 /
+                              1.14,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () => setState(() {
+                              if (active) {
+                                selected.remove(value);
+                              } else {
+                                selected.add(value);
+                              }
+                            }),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? const Color(0xfffbf4f5)
+                                    : Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: active
+                                      ? darkRed
+                                      : const Color(0xffede8e8),
+                                  width: active ? 1.5 : 1,
+                                ),
+                              ),
+                              child: Stack(
+                                children: [
+                                  Center(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        SizedBox(
+                                          width: 28,
+                                          height: 28,
+                                          child: SvgPicture.asset(
+                                            '$assetPath$value.svg',
+                                            colorFilter: ColorFilter.mode(
+                                              active
+                                                  ? darkRed
+                                                  : const Color(0xff514344),
+                                              BlendMode.srcIn,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          styleChoices[value]!,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: active
+                                                ? darkRed
+                                                : const Color(0xff514344),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (active)
+                                    const Positioned(
+                                      right: 8,
+                                      top: 8,
+                                      child: CircleAvatar(
+                                        radius: 10,
+                                        backgroundColor: darkRed,
+                                        child: Icon(
+                                          Icons.check,
+                                          size: 14,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xfff8f7f4),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        '${selected.length} selected — you can change these later.',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xff534d31),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (error != null) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                  if (onboarding) const Spacer(),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      if (onboarding && widget.onBack != null) ...[
+                        Expanded(
+                          child: DesignButton(
+                            label: 'Back',
+                            outline: true,
+                            onPressed: busy ? null : widget.onBack,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: DesignButton(
+                          label: busy
+                              ? 'Saving…'
+                              : onboarding && widget.onboardingStep != 3
+                              ? 'Next'
+                              : onboarding
+                              ? 'Finish'
+                              : 'Save changes',
+                          onPressed: busy || resolving ? null : submit,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
