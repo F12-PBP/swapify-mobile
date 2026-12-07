@@ -88,6 +88,30 @@ class ApiClient {
     Map<String, dynamic>? data,
     XFile? photo,
   }) async {
+    final body = await _request(method, path, data: data, photo: photo);
+    if (body is Map) return Map<String, dynamic>.from(body);
+    throw _unexpectedResponse();
+  }
+
+  Future<List<dynamic>> requestList(String path) async {
+    final body = await _request('GET', path);
+    if (body is List) return body;
+    throw _unexpectedResponse();
+  }
+
+  ApiException _unexpectedResponse() => ApiException(
+    0,
+    kIsWeb
+        ? 'The API returned an unexpected response. Start the Chrome proxy as described in the README.'
+        : 'The API returned an unexpected response.',
+  );
+
+  Future<dynamic> _request(
+    String method,
+    String path, {
+    Map<String, dynamic>? data,
+    XFile? photo,
+  }) async {
     if (method != 'GET' &&
         (kIsWeb
             ? platform.csrfCookie() == null
@@ -157,15 +181,8 @@ class ApiClient {
           _errorMessage(body, response.statusCode),
         );
       }
-      if (body is! Map) {
-        throw ApiException(
-          0,
-          kIsWeb
-              ? 'The API returned an unexpected response. Start the Chrome proxy as described in the README.'
-              : 'The API returned an unexpected response.',
-        );
-      }
-      return Map<String, dynamic>.from(body);
+      if (body is! Map && body is! List) throw _unexpectedResponse();
+      return body;
     } on SocketException catch (error) {
       if (kDebugMode) {
         debugPrint('API connection failed: ${error.osError ?? error.message}');

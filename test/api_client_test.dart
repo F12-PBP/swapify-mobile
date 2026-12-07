@@ -124,6 +124,19 @@ void main() {
       expect(result['display_name'], 'Alex');
     },
   );
+  test('reads a JSON list without changing object responses', () async {
+    final client = MockClient(
+      (request) async => http.Response('[{"rating": 5}]', 200),
+    );
+    final api = ApiClient(
+      client: client,
+      storage: MemoryStorage(),
+      baseUrl: 'https://example.test',
+    );
+    expect(await api.requestList('profiles/alex/reviews/'), [
+      {'rating': 5},
+    ]);
+  });
   test('surfaces backend validation errors', () async {
     final client = MockClient(
       (request) async => http.Response(
