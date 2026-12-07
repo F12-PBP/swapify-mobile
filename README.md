@@ -435,6 +435,29 @@ Open `http://127.0.0.1:8765` in Chrome and leave the terminal running. Use `--po
 
 Do not use `flutter run -d chrome` directly for this setup: its separate development origin does not provide the API proxy. The browser build uses its own origin for `/api/v1/`; a hosted web deployment must provide an equivalent same-origin API reverse proxy. `API_BASE_URL` applies to native builds, while the local Chrome proxy uses the deployed backend configured in `tool/serve_chrome.py`.
 
+## Continuous Integration and APK builds
+
+GitHub Actions runs on pushes and pull requests targeting `setup`, `develop`, or
+`main`. The `Analyze and test` job uses the reusable workflow from Tutorial 10
+to check formatting, run Flutter analysis, and run tests with coverage. After it
+passes, `Build Android APK` builds a release-mode APK and uploads the
+`app-release-apk` artifact. Artifacts are kept for 14 days.
+
+Both jobs use Flutter 3.47.8. The APK build uses the default backend defined in
+`ApiClient` unless the optional GitHub Actions repository variable
+`API_BASE_URL` is set. Set it to the HTTPS backend origin without a trailing
+slash in **Settings → Secrets and variables → Actions → Variables**. This is a
+public URL, not a secret. Leave it unset to use the app default.
+
+The APK is signed with the Android debug key by the current Gradle configuration
+and is intended for internal testing, not production distribution. The workflow
+does not publish a GitHub Release, deploy the backend, or build an iOS app.
+
+To inspect a run, open the **Actions** tab, select **Mobile CI**, then open the
+run and download **app-release-apk** from its artifacts. `workflow_dispatch`
+becomes available from the Actions UI once this workflow is on the default
+branch.
+
 ## Deployment & Design
 
 | Resource | Tautan |
