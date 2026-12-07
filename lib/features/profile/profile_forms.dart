@@ -8,6 +8,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../auth/auth_widgets.dart';
 import '../../core/motion/app_motion.dart';
+import '../../core/widgets/app_snackbar.dart';
 
 import '../auth/auth_page.dart';
 import '../auth/session_controller.dart';
@@ -207,6 +208,11 @@ class _ProfileFormState extends State<ProfileForm>
         if (widget.onSaved != null) {
           widget.onSaved!();
         } else {
+          showAppMessage(
+            context,
+            'Your profile has been updated.',
+            kind: AppMessageKind.success,
+          );
           Navigator.pop(context);
         }
       }
@@ -311,10 +317,10 @@ class _ProfileFormState extends State<ProfileForm>
                                     await widget.session.logout();
                                   } catch (e) {
                                     if (context.mounted) {
-                                      ScaffoldMessenger.of(
+                                      showAppMessage(
                                         context,
-                                      ).showSnackBar(
-                                        SnackBar(content: Text(e.toString())),
+                                        e.toString(),
+                                        kind: AppMessageKind.error,
                                       );
                                     }
                                   }

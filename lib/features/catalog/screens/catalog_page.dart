@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
+import 'package:swapify_mobile/core/widgets/app_snackbar.dart';
 import 'package:swapify_mobile/features/catalog/screens/clothing_form_page.dart';
 
 class CatalogPage extends StatefulWidget {
@@ -228,15 +229,19 @@ class _CatalogPageState extends State<CatalogPage> {
     try {
       await widget.api.request('DELETE', 'clothing/${item['uuid']}/');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Item deleted from your wardrobe.')),
+      showAppMessage(
+        context,
+        'Item deleted from your wardrobe.',
+        kind: AppMessageKind.success,
       );
       await _loadItems();
       await _loadStatusCounts();
     } on ApiException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not delete item · ${error.message}')),
+        showAppMessage(
+          context,
+          'Could not delete item · ${error.message}',
+          kind: AppMessageKind.error,
         );
       }
     }

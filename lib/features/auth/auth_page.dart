@@ -6,6 +6,7 @@ import '../catalog/screens/catalog_page.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/motion/app_motion.dart';
+import '../../core/widgets/app_snackbar.dart';
 import 'auth_widgets.dart';
 import 'session_controller.dart';
 
@@ -38,9 +39,18 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Future<void> submit() async {
-    if (!form.currentState!.validate()) return;
+    if (!form.currentState!.validate()) {
+      showAppMessage(
+        context,
+        'Please check the highlighted fields.',
+        kind: AppMessageKind.error,
+      );
+      return;
+    }
     if (register && !agreement) {
-      setState(() => error = 'Please agree to the community guidelines.');
+      const message = 'Please agree to the community guidelines.';
+      setState(() => error = message);
+      showAppMessage(context, message, kind: AppMessageKind.error);
       return;
     }
     setState(() {
@@ -60,7 +70,10 @@ class _AuthPageState extends State<AuthPage> {
         await widget.session.login(username.text.trim(), password.text);
       }
     } catch (e) {
-      if (mounted) setState(() => error = e.toString());
+      if (mounted) {
+        setState(() => error = e.toString());
+        showAppMessage(context, e.toString(), kind: AppMessageKind.error);
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -108,24 +121,24 @@ class _AuthPageState extends State<AuthPage> {
                       children: [
                         Row(
                           children: [
-                            if (register)
-                              IconButton(
-                                onPressed: busy
-                                    ? null
-                                    : () => setState(() {
-                                        register = false;
-                                        error = null;
-                                      }),
-                                icon: const Icon(Icons.arrow_back),
-                                style: IconButton.styleFrom(
-                                  backgroundColor: fieldFill,
-                                ),
-                              )
-                            else
-                              const BrandLogo(),
+                            IconButton(
+                              tooltip: 'Back to welcome',
+                              onPressed: busy
+                                  ? null
+                                  : () => setState(() {
+                                      welcome = true;
+                                      error = null;
+                                    }),
+                              icon: const Icon(Icons.arrow_back),
+                              style: IconButton.styleFrom(
+                                backgroundColor: fieldFill,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const BrandLogo(),
                           ],
                         ),
-                        SizedBox(height: register ? 20 : 36),
+                        const SizedBox(height: 28),
                         AnimatedSwitcher(
                           duration: AppMotion.duration(
                             context,
@@ -245,16 +258,28 @@ class _AuthPageState extends State<AuthPage> {
                                 )
                               : const SizedBox(width: double.infinity),
                         ),
-                        if (error != null) ...[
-                          const SizedBox(height: 12),
-                          Text(
-                            error!,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                              fontSize: 13,
-                            ),
+                        AnimatedSize(
+                          duration: AppMotion.duration(
+                            context,
+                            AppMotion.transition,
                           ),
-                        ],
+                          curve: AppMotion.curve,
+                          alignment: Alignment.topCenter,
+                          child: error == null
+                              ? const SizedBox(width: double.infinity)
+                              : Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: Text(
+                                    error!,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ),
+                        ),
                         const SizedBox(height: 20),
                         DesignButton(
                           label: busy
@@ -264,7 +289,6 @@ class _AuthPageState extends State<AuthPage> {
                               : 'Sign in',
                           onPressed: busy ? null : submit,
                         ),
-                        if (!register) const Spacer(),
                         const SizedBox(height: 20),
                         Center(
                           child: TextButton(

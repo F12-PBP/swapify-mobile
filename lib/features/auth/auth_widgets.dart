@@ -125,38 +125,46 @@ class DesignField extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 8),
-      TextFormField(
-        controller: controller,
-        validator: validator,
-        obscureText: obscureText,
-        maxLines: maxLines,
-        maxLength: maxLength,
-        onChanged: onChanged,
-        textCapitalization: textCapitalization,
-        style: const TextStyle(fontSize: 14, color: Color(0xff302627)),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: const TextStyle(color: Color(0xffaa989a), fontSize: 14),
-          filled: true,
-          fillColor: fieldFill,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 13,
+      AnimatedSize(
+        duration: AppMotion.duration(context, AppMotion.transition),
+        curve: AppMotion.curve,
+        alignment: Alignment.topCenter,
+        child: TextFormField(
+          controller: controller,
+          validator: validator,
+          obscureText: obscureText,
+          maxLines: maxLines,
+          maxLength: maxLength,
+          onChanged: onChanged,
+          textCapitalization: textCapitalization,
+          style: const TextStyle(fontSize: 14, color: Color(0xff302627)),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: const TextStyle(color: Color(0xffaa989a), fontSize: 14),
+            filled: true,
+            fillColor: fieldFill,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 13,
+            ),
+            suffixIcon: suffix,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(maxLines > 1 ? 20 : 28),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(maxLines > 1 ? 20 : 28),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(maxLines > 1 ? 20 : 28),
+              borderSide: const BorderSide(color: darkRed),
+            ),
+            counterStyle: const TextStyle(
+              color: Color(0xff988385),
+              fontSize: 10,
+            ),
           ),
-          suffixIcon: suffix,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(maxLines > 1 ? 20 : 28),
-            borderSide: BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(maxLines > 1 ? 20 : 28),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(maxLines > 1 ? 20 : 28),
-            borderSide: const BorderSide(color: darkRed),
-          ),
-          counterStyle: const TextStyle(color: Color(0xff988385), fontSize: 10),
         ),
       ),
     ],

@@ -64,6 +64,17 @@ abstract final class AppTheme {
           TargetPlatform.fuchsia: SoftPageTransitionsBuilder(),
         },
       ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: SwapifyColors.primary,
+        contentTextStyle: const TextStyle(
+          fontFamily: 'PlusJakartaSans',
+          fontSize: 13,
+          color: Colors.white,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        elevation: 6,
+      ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: SwapifyColors.surface,
         indicatorColor: SwapifyColors.primaryLight,
