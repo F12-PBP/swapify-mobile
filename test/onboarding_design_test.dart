@@ -46,7 +46,17 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final session = FakeSession();
     addTearDown(session.dispose);
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: ProfileForm(session: session, mode: FormMode.preferences, onboardingStep: 3))));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ProfileForm(
+            session: session,
+            mode: FormMode.preferences,
+            onboardingStep: 3,
+          ),
+        ),
+      ),
+    );
     expect(find.text('Accessories'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
