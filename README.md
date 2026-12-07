@@ -428,7 +428,7 @@ The backend must be reachable from the device. A server running on the developme
 For Chrome, build and serve the app with the local same-origin API proxy:
 
 ```bash
-python3 tool/serve_chrome.py
+python tool/serve_chrome.py
 ```
 
 Open `http://127.0.0.1:8765` in Chrome and leave the terminal running. Use `--port 8766` to choose another local port or `--skip-build` to reuse the existing web build. Run without `--skip-build` after changing Flutter code. The proxy listens only on this computer and forwards API requests to the deployed Swapify backend; credentials entered here are sent to that backend.
