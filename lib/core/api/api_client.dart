@@ -7,6 +7,10 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'platform/browser_support_stub.dart'
+    if (dart.library.js_interop) 'platform/browser_support_web.dart'
+    as platform;
+
 class ApiException implements Exception {
   ApiException(this.status, this.message);
   final int status;
@@ -15,13 +19,13 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Shared session client for the Django API on Android and iOS.
+/// Shared session client for native apps and same-origin browser deployments.
 class ApiClient {
   ApiClient({
     http.Client? client,
     FlutterSecureStorage? storage,
     String? baseUrl,
-  }) : _client = client ?? http.Client(),
+  }) : _client = client ?? platform.createClient(),
        _storage = storage ?? const FlutterSecureStorage(),
        _base = Uri.parse(
          baseUrl ??
@@ -35,11 +39,12 @@ class ApiClient {
   final FlutterSecureStorage _storage;
   final Uri _base;
   final Map<String, String> _cookies = {};
-  bool get hasSession => _cookies['sessionid']?.isNotEmpty ?? false;
+  bool get hasSession => kIsWeb || (_cookies['sessionid']?.isNotEmpty ?? false);
 
   String get _storageKey => 'swapify_session_${_base.host}_${_base.port}';
 
   Future<void> restore() async {
+    if (kIsWeb) return;
     final data = await _storage.read(key: _storageKey);
     if (data != null) {
       try {
@@ -52,12 +57,13 @@ class ApiClient {
 
   Future<void> clear() async {
     _cookies.clear();
-    await _storage.delete(key: _storageKey);
+    if (!kIsWeb) await _storage.delete(key: _storageKey);
   }
 
-  Uri _uri(String path) => _base.resolve('/api/v1/$path');
+  Uri _uri(String path) => (kIsWeb ? Uri.base : _base).resolve('/api/v1/$path');
 
   Future<void> _saveCookies(http.Response response) async {
+    if (kIsWeb) return;
     final header = response.headers['set-cookie'];
     if (header == null) return;
     for (final part in header.split(RegExp(r',\s*(?=[^;,\s]+=)'))) {
@@ -82,7 +88,10 @@ class ApiClient {
     Map<String, dynamic>? data,
     XFile? photo,
   }) async {
-    if (method != 'GET' && !_cookies.containsKey('csrftoken')) {
+    if (method != 'GET' &&
+        (kIsWeb
+            ? platform.csrfCookie() == null
+            : !_cookies.containsKey('csrftoken'))) {
       await request('GET', 'auth/csrf/');
     }
     final uri = _uri(path);
@@ -121,16 +130,17 @@ class ApiClient {
       req = plain;
     }
     req.headers['Accept'] = 'application/json';
-    if (_cookies.isNotEmpty) {
+    if (!kIsWeb && _cookies.isNotEmpty) {
       req.headers['Cookie'] = _cookies.entries
           .map((e) => '${e.key}=${e.value}')
           .join('; ');
     }
-    if (method != 'GET' && uri.scheme == 'https') {
+    if (!kIsWeb && method != 'GET' && uri.scheme == 'https') {
       req.headers['Referer'] = _base.origin;
     }
-    if (method != 'GET' && _cookies['csrftoken'] != null) {
-      req.headers['X-CSRFToken'] = _cookies['csrftoken']!;
+    final csrfToken = kIsWeb ? platform.csrfCookie() : _cookies['csrftoken'];
+    if (method != 'GET' && csrfToken != null) {
+      req.headers['X-CSRFToken'] = csrfToken;
     }
     try {
       final response = await http.Response.fromStream(await _client.send(req));
@@ -147,7 +157,15 @@ class ApiClient {
           _errorMessage(body, response.statusCode),
         );
       }
-      return body is Map ? Map<String, dynamic>.from(body) : {};
+      if (body is! Map) {
+        throw ApiException(
+          0,
+          kIsWeb
+              ? 'The API returned an unexpected response. Start the Chrome proxy as described in the README.'
+              : 'The API returned an unexpected response.',
+        );
+      }
+      return Map<String, dynamic>.from(body);
     } on SocketException catch (error) {
       if (kDebugMode) {
         debugPrint('API connection failed: ${error.osError ?? error.message}');
