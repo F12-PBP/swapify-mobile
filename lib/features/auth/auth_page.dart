@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../catalog/screens/catalog_page.dart';
+
 import '../../core/theme/app_theme.dart';
 import 'auth_widgets.dart';
 import 'session_controller.dart';
@@ -260,9 +262,10 @@ class WelcomePage extends StatelessWidget {
     required this.onRegister,
   });
   final VoidCallback onSignIn, onRegister;
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: SwapifyColors.primaryLight,
+    backgroundColor: const Color(0xfff8f4f4),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
@@ -272,101 +275,115 @@ class WelcomePage extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight - 24,
+                  minHeight: (constraints.maxHeight - 24).clamp(
+                    0,
+                    double.infinity,
+                  ),
                 ),
                 child: IntrinsicHeight(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Align(
-                        alignment: Alignment.centerLeft,
-                        child: BrandLogo(),
-                      ),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        height: 270,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Positioned(
-                              left: 16,
-                              child: Transform.rotate(
-                                angle: -.227,
-                                child: const _ClothingCard(
-                                  image: 'knit.png',
-                                  caption: 'A little softer.',
-                                  mark: 'knit_mark.svg',
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Flexible(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: _WelcomeLogo(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => Scaffold(
+                                  appBar: AppBar(title: const Text('Explore')),
+                                  body: const SafeArea(child: CatalogPage()),
                                 ),
                               ),
                             ),
-                            Positioned(
-                              right: 16,
-                              child: Transform.rotate(
-                                angle: .192,
-                                child: const _ClothingCard(
-                                  image: 'denim.png',
-                                  caption: 'A new chapter.',
-                                  mark: 'denim_mark.svg',
-                                ),
-                              ),
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(0, 40),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
-                            Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: darkRed,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: SwapifyColors.primaryLight,
-                                  width: 3,
-                                ),
-                              ),
-                              child: Center(
-                                child: SizedBox(
-                                  width: 22.322,
-                                  height: 22.322,
-                                  child: SvgPicture.asset(
-                                    '${assetPath}swap.svg',
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text(
+                                  'Explore',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: mutedText,
                                   ),
                                 ),
-                              ),
+                                const SizedBox(width: 4),
+                                SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: SvgPicture.asset(
+                                    '${assetPath}welcome_arrow.svg',
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
+                      const SizedBox(height: 32),
+                      const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Your next favourite.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Fraunces',
+                            color: darkRed,
+                            fontSize: 36,
+                            height: 40 / 36,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Your next favourite.',
-                        style: TextStyle(
-                          fontFamily: 'Fraunces',
-                          color: darkRed,
-                          fontSize: 36,
-                          height: 1.1,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      const SizedBox(height: 4),
                       const Text(
                         'Already out there.',
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: 'Fraunces',
                           color: SwapifyColors.secondary,
                           fontStyle: FontStyle.italic,
                           fontSize: 36,
-                          height: 1.1,
+                          height: 40 / 36,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       const SizedBox(height: 20),
                       const Text(
                         'Swap the pieces you no longer reach for. Find something that feels like you. No price tags attached.',
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 16,
                           height: 1.5,
                           color: mutedText,
                         ),
                       ),
-                      const Spacer(),
                       const SizedBox(height: 20),
+                      Center(
+                        child: SizedBox(
+                          width: 190.273,
+                          height: 224.364,
+                          child: Image.asset('${assetPath}welcome_mascot.png'),
+                        ),
+                      ),
+                      const Spacer(),
+                      const SizedBox(height: 32),
                       DesignButton(
                         label: 'Create an account',
                         onPressed: onRegister,
@@ -389,56 +406,54 @@ class WelcomePage extends StatelessWidget {
   );
 }
 
-class _ClothingCard extends StatelessWidget {
-  const _ClothingCard({
-    required this.image,
-    required this.caption,
-    required this.mark,
-  });
-  final String image, caption, mark;
+class _WelcomeLogo extends StatelessWidget {
+  const _WelcomeLogo();
+
   @override
-  Widget build(BuildContext context) => Container(
-    width: 160,
-    padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(6),
-      boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 16)],
-    ),
-    child: Column(
+  Widget build(BuildContext context) => SizedBox(
+    height: 32,
+    child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          width: 151,
-          height: 191,
-          child: Image.asset('$assetPath$image', fit: BoxFit.cover),
-        ),
-        SizedBox(
-          height: 32,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          width: 56.448,
+          height: 13.709,
+          child: ClipRect(
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
               children: [
-                Expanded(
-                  child: Text(
-                    caption,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'Fraunces',
-                      color: darkRed,
-                      fontSize: 11,
-                    ),
+                Positioned(
+                  left: -11.973,
+                  top: -36.987,
+                  width: 79.79,
+                  height: 87.68,
+                  child: Image.asset(
+                    '${assetPath}welcome_brand.png',
+                    fit: BoxFit.fill,
                   ),
-                ),
-                SizedBox(
-                  width: 12.755,
-                  height: 12.755,
-                  child: SvgPicture.asset('$assetPath$mark'),
                 ),
               ],
             ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        const Text(
+          'Swapify',
+          style: TextStyle(
+            fontFamily: 'Fraunces',
+            fontSize: 25.6,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -1.2,
+            color: darkRed,
+          ),
+        ),
+        const Text(
+          '.',
+          style: TextStyle(
+            fontFamily: 'Fraunces',
+            fontSize: 25.6,
+            fontWeight: FontWeight.w600,
+            color: SwapifyColors.secondary,
           ),
         ),
       ],

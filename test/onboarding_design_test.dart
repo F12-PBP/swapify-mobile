@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
@@ -47,9 +46,23 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: AuthPage(session: session)));
     expect(find.text('Your next favourite.'), findsOneWidget);
     expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Image &&
+            w.image is AssetImage &&
+            (w.image as AssetImage).assetName.endsWith('welcome_mascot.png'),
+      ),
+      findsOneWidget,
+    );
+    expect(
       find.textContaining('A community of thoughtful swappers'),
       findsNothing,
     );
+    await tester.tap(find.text('Explore'));
+    await tester.pumpAndSettle();
+    expect(find.text('Discover clothes ready for a new home.'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('I already have an account'));
     await tester.tap(find.text('I already have an account'));
     await tester.pumpAndSettle();
