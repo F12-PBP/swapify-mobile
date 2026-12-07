@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
@@ -147,12 +148,18 @@ class ApiClient {
         );
       }
       return body is Map ? Map<String, dynamic>.from(body) : {};
-    } on SocketException {
+    } on SocketException catch (error) {
+      if (kDebugMode) {
+        debugPrint('API connection failed: ${error.osError ?? error.message}');
+      }
       throw ApiException(
         0,
         'Could not connect. Check your connection and try again.',
       );
-    } on http.ClientException {
+    } on http.ClientException catch (error) {
+      if (kDebugMode) {
+        debugPrint('API client failed: ${error.message}');
+      }
       throw ApiException(
         0,
         'Could not connect. Check your connection and try again.',
