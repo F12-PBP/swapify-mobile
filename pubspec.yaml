@@ -66,6 +66,7 @@ flutter:
 
   assets:
     - assets/images/onboarding/
+    - assets/images/profile/
 
   fonts:
     - family: Fraunces

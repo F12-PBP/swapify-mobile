@@ -195,9 +195,12 @@ class _ProfileFormState extends State<ProfileForm> {
   Widget build(BuildContext context) {
     final onboarding = widget.onboardingStep != null;
     final title = switch (widget.mode) {
-      FormMode.details => 'First, a little hello.',
-      FormMode.location => 'Good finds, closer to home.',
-      FormMode.preferences => 'What feels like you?',
+      FormMode.details =>
+        onboarding ? 'First, a little hello.' : 'Edit profile',
+      FormMode.location =>
+        onboarding ? 'Good finds, closer to home.' : 'Edit location',
+      FormMode.preferences =>
+        onboarding ? 'What feels like you?' : 'Style preferences',
     };
     final subtitle = switch (widget.mode) {
       FormMode.details =>
