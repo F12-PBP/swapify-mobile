@@ -21,7 +21,7 @@ class _NavigationShellState extends State<NavigationShell> {
   int _selectedIndex = 0;
 
   late final _pages = <Widget>[
-    const CatalogPage(),
+    CatalogPage(api: widget.session.api),
     const SwapsPage(),
     const TransactionsPage(),
     const ChatPage(),
@@ -46,7 +46,7 @@ class _NavigationShellState extends State<NavigationShell> {
             NavigationDestination(
               icon: Icon(Icons.checkroom_outlined),
               selectedIcon: Icon(Icons.checkroom),
-              label: 'Catalog',
+              label: 'Wardrobe',
             ),
             NavigationDestination(
               icon: Icon(Icons.swap_horiz_outlined),
