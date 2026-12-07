@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../motion/app_motion.dart';
+
 abstract final class SwapifyColors {
   static const primary = Color(0xFF73141D);
   static const primaryLight = Color(0xFFFBF4F5);
@@ -51,6 +53,16 @@ abstract final class AppTheme {
           height: 20 / 14,
           color: SwapifyColors.muted,
         ),
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+          TargetPlatform.iOS: MotionAwareCupertinoTransitionsBuilder(),
+          TargetPlatform.macOS: SoftPageTransitionsBuilder(),
+          TargetPlatform.linux: SoftPageTransitionsBuilder(),
+          TargetPlatform.windows: SoftPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: SoftPageTransitionsBuilder(),
+        },
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: SwapifyColors.surface,
