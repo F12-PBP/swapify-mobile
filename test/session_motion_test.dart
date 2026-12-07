@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
+import 'package:swapify_mobile/features/catalog/screens/catalog_page.dart';
 import 'package:swapify_mobile/core/motion/app_motion.dart';
 import 'package:swapify_mobile/features/auth/session_controller.dart';
 import 'package:swapify_mobile/features/auth/session_gate.dart';
@@ -62,7 +63,7 @@ void main() {
     await tester.ensureVisible(find.text('Find my next favourite'));
     await tester.tap(find.text('Find my next favourite'));
     await tester.pumpAndSettle();
-    expect(find.text('Discover clothes ready for a new home.'), findsOneWidget);
+    expect(find.byType(CatalogPage), findsOneWidget);
     await session.logout();
     await tester.pumpAndSettle();
     expect(find.text('Your next favourite.'), findsOneWidget);

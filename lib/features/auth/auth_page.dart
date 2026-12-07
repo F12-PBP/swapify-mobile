@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:swapify_mobile/core/api/api_client.dart';
 
 import '../catalog/screens/catalog_page.dart';
 
@@ -73,6 +74,7 @@ class _AuthPageState extends State<AuthPage> {
     child: welcome
         ? WelcomePage(
             key: const ValueKey('welcome'),
+            api: widget.session.api,
             onSignIn: () => setState(() {
               welcome = false;
               register = false;
@@ -300,9 +302,11 @@ class _AuthPageState extends State<AuthPage> {
 class WelcomePage extends StatelessWidget {
   const WelcomePage({
     super.key,
+    required this.api,
     required this.onSignIn,
     required this.onRegister,
   });
+  final ApiClient api;
   final VoidCallback onSignIn, onRegister;
 
   @override
@@ -344,7 +348,12 @@ class WelcomePage extends StatelessWidget {
                               MaterialPageRoute<void>(
                                 builder: (_) => Scaffold(
                                   appBar: AppBar(title: const Text('Explore')),
-                                  body: const SafeArea(child: CatalogPage()),
+                                  body: SafeArea(
+                                    child: CatalogPage(
+                                      api: api,
+                                      initialPublicView: true,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),

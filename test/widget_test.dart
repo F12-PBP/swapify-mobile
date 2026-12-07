@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
+import 'package:swapify_mobile/features/catalog/screens/catalog_page.dart';
 import 'package:swapify_mobile/core/navigation/navigation_shell.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
 import 'package:swapify_mobile/features/auth/session_controller.dart';
@@ -27,7 +28,7 @@ void main() {
         home: NavigationShell(session: session),
       ),
     );
-    expect(find.text('Discover clothes ready for a new home.'), findsOneWidget);
+    expect(find.byType(CatalogPage), findsOneWidget);
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();
     expect(find.text('Alex'), findsOneWidget);
@@ -43,7 +44,7 @@ void main() {
     await tester.pumpAndSettle();
     final before = tester.state<ScrollableState>(scrollable).position.pixels;
     expect(before, greaterThan(0));
-    await tester.tap(find.text('Catalog').last);
+    await tester.tap(find.text('Wardrobe').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();

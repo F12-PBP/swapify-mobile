@@ -93,8 +93,15 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? data,
     XFile? photo,
+    String photoFieldName = 'new_profile_picture',
   }) async {
-    final body = await _request(method, path, data: data, photo: photo);
+    final body = await _request(
+      method,
+      path,
+      data: data,
+      photo: photo,
+      photoFieldName: photoFieldName,
+    );
     if (body is Map) return Map<String, dynamic>.from(body);
     throw _unexpectedResponse();
   }
@@ -102,6 +109,9 @@ class ApiClient {
   Future<List<dynamic>> requestList(String path) async {
     final body = await _request('GET', path);
     if (body is List) return body;
+    if (body is Map && body['results'] is List) {
+      return List<dynamic>.from(body['results'] as List);
+    }
     throw _unexpectedResponse();
   }
 
@@ -117,6 +127,7 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? data,
     XFile? photo,
+    String photoFieldName = 'new_profile_picture',
   }) async {
     if (method != 'GET' &&
         (kIsWeb || _token == null) &&
@@ -130,7 +141,16 @@ class ApiClient {
     if (photo != null) {
       final multi = http.MultipartRequest(method, uri);
       for (final entry in (data ?? {}).entries) {
-        multi.fields[entry.key] = entry.value.toString();
+        final value = entry.value;
+        if (value is Iterable) {
+          for (var index = 0; index < value.length; index++) {
+            multi.fields['${entry.key}[$index]'] = value
+                .elementAt(index)
+                .toString();
+          }
+        } else {
+          multi.fields[entry.key] = value.toString();
+        }
       }
       final bytes = await photo.readAsBytes();
       final ext = photo.name.toLowerCase().split('.').last;
@@ -145,7 +165,7 @@ class ApiClient {
       }
       multi.files.add(
         http.MultipartFile.fromBytes(
-          'new_profile_picture',
+          photoFieldName,
           bytes,
           filename: photo.name,
           contentType: MediaType('image', type),
@@ -190,6 +210,9 @@ class ApiClient {
           response.statusCode,
           _errorMessage(body, response.statusCode),
         );
+      }
+      if (response.statusCode == 204 || response.bodyBytes.isEmpty) {
+        return <String, dynamic>{};
       }
       if (body is! Map && body is! List) throw _unexpectedResponse();
       return body;

@@ -97,7 +97,17 @@ def main():
     parser.add_argument('--skip-build', action='store_true')
     args = parser.parse_args()
     if not args.skip_build:
-        subprocess.run(['flutter', 'build', 'web'], cwd=ROOT, check=True)
+        command = 'flutter build web' if sys.platform == 'win32' else [
+            'flutter',
+            'build',
+            'web',
+        ]
+        subprocess.run(
+            command,
+            cwd=ROOT,
+            check=True,
+            shell=sys.platform == 'win32',
+        )
     web_build = ROOT / 'build' / 'web'
     if not (web_build / 'index.html').exists():
         sys.exit('Web build not found. Run without --skip-build.')
