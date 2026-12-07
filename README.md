@@ -431,7 +431,7 @@ For Chrome, build and serve the app with the local same-origin API proxy:
 python3 tool/serve_chrome.py
 ```
 
-Open `http://localhost:8080` in Chrome and leave the terminal running. Use `--port 8081` to choose another local port or `--skip-build` to reuse the existing web build. Run without `--skip-build` after changing Flutter code. The proxy listens only on this computer and forwards API requests to the deployed Swapify backend; credentials entered here are sent to that backend.
+Open `http://127.0.0.1:8765` in Chrome and leave the terminal running. Use `--port 8766` to choose another local port or `--skip-build` to reuse the existing web build. Run without `--skip-build` after changing Flutter code. The proxy listens only on this computer and forwards API requests to the deployed Swapify backend; credentials entered here are sent to that backend.
 
 Do not use `flutter run -d chrome` directly for this setup: its separate development origin does not provide the API proxy. The browser build uses its own origin for `/api/v1/`; a hosted web deployment must provide an equivalent same-origin API reverse proxy. `API_BASE_URL` applies to native builds, while the local Chrome proxy uses the deployed backend configured in `tool/serve_chrome.py`.
 

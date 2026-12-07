@@ -93,7 +93,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--port', type=int, default=8080)
+    parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--skip-build', action='store_true')
     args = parser.parse_args()
     if not args.skip_build:
@@ -103,7 +103,7 @@ def main():
         sys.exit('Web build not found. Run without --skip-build.')
     handler = partial(Handler, directory=str(web_build))
     server = ThreadingHTTPServer(('127.0.0.1', args.port), handler)
-    print(f'Open http://localhost:{args.port} in Chrome (Ctrl+C to stop).', flush=True)
+    print(f'Open http://127.0.0.1:{args.port} in Chrome (Ctrl+C to stop).', flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
