@@ -155,6 +155,11 @@ void main() {
     await tester.tap(find.text('Add a profile photo'));
     await tester.pumpAndSettle();
     expect(find.text('Photo selected'), findsOneWidget);
+    final preview = find.byWidgetPredicate(
+      (widget) => widget is Image && widget.image is MemoryImage,
+    );
+    expect(tester.getSize(preview), const Size(72, 72));
+
     expect(
       find.byWidgetPredicate(
         (widget) => widget is Image && widget.image is MemoryImage,
@@ -198,10 +203,14 @@ void main() {
       MaterialApp(home: OnboardingPage(session: session)),
     );
     expect(find.text('First, a little hello.'), findsOneWidget);
+    final headerPosition = tester.getTopLeft(find.text('Sign out'));
+    final progressPosition = tester.getTopLeft(find.text('Step 1 of 3'));
     await tester.ensureVisible(find.text('Next'));
     await tester.tap(find.text('Next'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 80));
+    expect(tester.getTopLeft(find.text('Sign out')), headerPosition);
+    expect(tester.getTopLeft(find.text('Step 2 of 3')), progressPosition);
     final position = tester
         .widget<PageView>(find.byType(PageView))
         .controller!

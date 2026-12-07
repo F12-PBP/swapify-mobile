@@ -24,6 +24,7 @@ class OnboardingPage extends StatefulWidget {
 class _OnboardingPageState extends State<OnboardingPage> {
   final _pages = PageController();
   int step = 1;
+  bool busy = false;
 
   void changeStep(int next) {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -53,24 +54,146 @@ class _OnboardingPageState extends State<OnboardingPage> {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 430),
-          child: PageView(
-            controller: _pages,
-            physics: const NeverScrollableScrollPhysics(),
+          child: Column(
             children: [
-              for (var index = 1; index <= 3; index++)
-                ProfileForm(
-                  session: widget.session,
-                  mode: FormMode.values[index - 1],
-                  onboardingStep: index,
-                  onBack: index > 1 ? () => changeStep(index - 1) : null,
-                  onSaved: () {
-                    if (index < 3 && step == index) changeStep(index + 1);
-                  },
+              _OnboardingHeader(
+                session: widget.session,
+                step: step,
+                busy: busy,
+                onBack: step > 1 ? () => changeStep(step - 1) : null,
+              ),
+              Expanded(
+                child: PageView(
+                  controller: _pages,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [
+                    for (var index = 1; index <= 3; index++)
+                      ProfileForm(
+                        session: widget.session,
+                        mode: FormMode.values[index - 1],
+                        onboardingStep: index,
+                        showOnboardingHeader: false,
+                        onBusyChanged: (value) {
+                          if (mounted) setState(() => busy = value);
+                        },
+                        onBack: index > 1 ? () => changeStep(index - 1) : null,
+                        onSaved: () {
+                          if (index < 3 && step == index) changeStep(index + 1);
+                        },
+                      ),
+                  ],
                 ),
+              ),
             ],
           ),
         ),
       ),
+    ),
+  );
+}
+
+class _OnboardingHeader extends StatelessWidget {
+  const _OnboardingHeader({
+    required this.session,
+    required this.step,
+    this.onBack,
+    this.busy = false,
+  });
+  final SessionController session;
+  final int step;
+  final VoidCallback? onBack;
+  final bool busy;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            if (onBack != null)
+              IconButton(
+                onPressed: busy ? null : onBack,
+                icon: const Icon(Icons.arrow_back),
+                style: IconButton.styleFrom(backgroundColor: fieldFill),
+              )
+            else
+              const SizedBox(height: 40),
+            const Spacer(),
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      try {
+                        await session.logout();
+                      } catch (e) {
+                        if (context.mounted) {
+                          showAppMessage(
+                            context,
+                            e.toString(),
+                            kind: AppMessageKind.error,
+                          );
+                        }
+                      }
+                    },
+              child: const Text(
+                'Sign out',
+                style: TextStyle(color: mutedText, fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              child: Text(
+                'Step $step of 3',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: darkRed,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Flexible(
+              child: Text(
+                switch (FormMode.values[step - 1]) {
+                  FormMode.details => 'A little about you',
+                  FormMode.location => 'Your neighbourhood',
+                  FormMode.preferences => 'Your kind of style',
+                },
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+                style: const TextStyle(color: Color(0xff988385), fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: List.generate(
+            3,
+            (i) => Expanded(
+              child: AnimatedContainer(
+                duration: AppMotion.duration(context, AppMotion.transition),
+                curve: AppMotion.curve,
+                height: 4,
+                margin: EdgeInsets.only(right: i == 2 ? 0 : 6),
+                decoration: BoxDecoration(
+                  color: i < step ? darkRed : const Color(0xffede8e8),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+      ],
     ),
   );
 }
@@ -86,6 +209,8 @@ class ProfileForm extends StatefulWidget {
     this.onSaved,
     this.onBack,
     this.pickImage,
+    this.showOnboardingHeader = true,
+    this.onBusyChanged,
   });
   final SessionController session;
   final FormMode mode;
@@ -93,6 +218,8 @@ class ProfileForm extends StatefulWidget {
   final VoidCallback? onSaved;
   final VoidCallback? onBack;
   final Future<XFile?> Function()? pickImage;
+  final bool showOnboardingHeader;
+  final ValueChanged<bool>? onBusyChanged;
   @override
   State<ProfileForm> createState() => _ProfileFormState();
 }
@@ -172,6 +299,7 @@ class _ProfileFormState extends State<ProfileForm>
       setState(() => error = 'Please confirm how your location is shared.');
       return;
     }
+    widget.onBusyChanged?.call(true);
     setState(() {
       busy = true;
       error = null;
@@ -219,7 +347,10 @@ class _ProfileFormState extends State<ProfileForm>
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() => busy = false);
+        widget.onBusyChanged?.call(false);
+      }
     }
   }
 
@@ -295,102 +426,13 @@ class _ProfileFormState extends State<ProfileForm>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (onboarding) ...[
-                    Row(
-                      children: [
-                        if (widget.onBack != null)
-                          IconButton(
-                            onPressed: busy ? null : widget.onBack,
-                            icon: const Icon(Icons.arrow_back),
-                            style: IconButton.styleFrom(
-                              backgroundColor: fieldFill,
-                            ),
-                          )
-                        else
-                          const SizedBox(height: 40),
-                        const Spacer(),
-                        TextButton(
-                          onPressed: busy
-                              ? null
-                              : () async {
-                                  try {
-                                    await widget.session.logout();
-                                  } catch (e) {
-                                    if (context.mounted) {
-                                      showAppMessage(
-                                        context,
-                                        e.toString(),
-                                        kind: AppMessageKind.error,
-                                      );
-                                    }
-                                  }
-                                },
-                          child: const Text(
-                            'Sign out',
-                            style: TextStyle(color: mutedText, fontSize: 12),
-                          ),
-                        ),
-                      ],
+                  if (onboarding && widget.showOnboardingHeader)
+                    _OnboardingHeader(
+                      session: widget.session,
+                      step: widget.onboardingStep!,
+                      onBack: widget.onBack,
+                      busy: busy,
                     ),
-                    const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            'Step ${widget.onboardingStep} of 3',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: darkRed,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        Flexible(
-                          child: Text(
-                            switch (widget.mode) {
-                              FormMode.details => 'A little about you',
-                              FormMode.location => 'Your neighbourhood',
-                              FormMode.preferences => 'Your kind of style',
-                            },
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.right,
-                            style: const TextStyle(
-                              color: Color(0xff988385),
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: List.generate(
-                        3,
-                        (i) => Expanded(
-                          child: AnimatedContainer(
-                            duration: AppMotion.duration(
-                              context,
-                              AppMotion.transition,
-                            ),
-                            curve: AppMotion.curve,
-                            height: 4,
-                            margin: EdgeInsets.only(right: i == 2 ? 0 : 6),
-                            decoration: BoxDecoration(
-                              color: i < widget.onboardingStep!
-                                  ? darkRed
-                                  : const Color(0xffede8e8),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
                   AnimatedSwitcher(
                     duration: AppMotion.duration(context, AppMotion.transition),
                     switchInCurve: AppMotion.curve,
@@ -417,6 +459,14 @@ class _ProfileFormState extends State<ProfileForm>
                                   AppMotion.transition,
                                 ),
                                 switchInCurve: AppMotion.curve,
+                                layoutBuilder:
+                                    (currentChild, previousChildren) => Stack(
+                                      fit: StackFit.expand,
+                                      children: [
+                                        ...previousChildren,
+                                        ?currentChild,
+                                      ],
+                                    ),
                                 child: ClipOval(
                                   key: photoBytes == null
                                       ? ValueKey(
