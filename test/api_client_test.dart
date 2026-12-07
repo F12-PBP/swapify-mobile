@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
+import 'package:swapify_mobile/features/auth/session_controller.dart';
 
 class MemoryStorage extends FlutterSecureStorage {
   String? data;
@@ -48,6 +49,27 @@ class MemoryStorage extends FlutterSecureStorage {
 
 void main() {
   test(
+    'opens sign in without a network request when no session exists',
+    () async {
+      final client = MockClient(
+        (request) async => throw StateError('Unexpected request'),
+      );
+      final session = SessionController(
+        ApiClient(
+          client: client,
+          storage: MemoryStorage(),
+          baseUrl: 'https://example.test',
+        ),
+      );
+      await session.initialize();
+      expect(session.loading, isFalse);
+      expect(session.profile, isNull);
+      expect(session.startupError, isNull);
+      session.dispose();
+    },
+  );
+
+  test(
     'retains rotated CSRF and session cookies across client restarts',
     () async {
       final storage = MemoryStorage();
@@ -64,7 +86,7 @@ void main() {
         }
         if (count == 2) {
           expect(request.headers['x-csrftoken'], 'first');
-        expect(request.headers['referer'], 'https://example.test');
+          expect(request.headers['referer'], 'https://example.test');
           return http.Response(
             '{}',
             200,

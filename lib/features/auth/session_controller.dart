@@ -17,7 +17,9 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
     try {
       await api.restore();
-      profile = Profile.fromJson(await api.request('GET', 'profile/me/'));
+      profile = api.hasSession
+          ? Profile.fromJson(await api.request('GET', 'profile/me/'))
+          : null;
     } on ApiException catch (e) {
       if (e.status == 401 || e.status == 403) {
         await api.clear();

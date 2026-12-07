@@ -34,6 +34,8 @@ class ApiClient {
   final FlutterSecureStorage _storage;
   final Uri _base;
   final Map<String, String> _cookies = {};
+  bool get hasSession => _cookies['sessionid']?.isNotEmpty ?? false;
+
   String get _storageKey => 'swapify_session_${_base.host}_${_base.port}';
 
   Future<void> restore() async {
