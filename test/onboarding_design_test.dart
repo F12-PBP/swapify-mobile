@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
+import 'package:swapify_mobile/features/catalog/screens/catalog_page.dart';
 import 'package:swapify_mobile/features/auth/auth_page.dart';
 import 'package:swapify_mobile/features/auth/session_controller.dart';
 import 'package:swapify_mobile/features/profile/profile.dart';
@@ -75,6 +76,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Discover'), findsOneWidget);
     expect(find.text('No pieces to discover yet'), findsOneWidget);
+    expect(find.byType(CatalogPage), findsOneWidget);
+    expect(
+      tester.widget<CatalogPage>(find.byType(CatalogPage)).initialPublicView,
+      isTrue,
+    );
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('I already have an account'));

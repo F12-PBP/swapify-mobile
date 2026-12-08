@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
+import 'package:swapify_mobile/features/catalog/screens/catalog_page.dart';
 import 'package:swapify_mobile/core/navigation/navigation_shell.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
 import 'package:swapify_mobile/features/auth/session_controller.dart';
@@ -34,6 +35,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('My Wardrobe'), findsOneWidget);
+    expect(find.byType(CatalogPage), findsOneWidget);
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();
     expect(find.text('Alex'), findsOneWidget);
