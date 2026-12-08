@@ -6,11 +6,7 @@ import '/core/api/api_client.dart';
 import 'chat_repository.dart';
 
 class ChatRoomPage extends StatefulWidget {
-  const ChatRoomPage({
-    super.key,
-    required this.api,
-    required this.room,
-  });
+  const ChatRoomPage({super.key, required this.api, required this.room});
 
   final ApiClient api;
   final ChatRoom room;
@@ -177,9 +173,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         if (!_scrollController.hasClients) return;
 
         final newMaxExtent = _scrollController.position.maxScrollExtent;
-        final target = (_scrollController.offset +
-                newMaxExtent -
-                oldMaxExtent)
+        final target = (_scrollController.offset + newMaxExtent - oldMaxExtent)
             .clamp(0.0, newMaxExtent)
             .toDouble();
 
@@ -202,10 +196,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     });
 
     try {
-      final message = await _repository.sendMessage(
-        widget.room.id,
-        text,
-      );
+      final message = await _repository.sendMessage(widget.room.id, text);
       if (!mounted) return;
 
       setState(() {
@@ -294,12 +285,8 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         if (hasOlderButton && index == 0) {
           return Center(
             child: TextButton(
-              onPressed: _loadingOlder
-                  ? null
-                  : () => unawaited(_loadOlder()),
-              child: Text(
-                _loadingOlder ? 'Loading…' : 'Load older messages',
-              ),
+              onPressed: _loadingOlder ? null : () => unawaited(_loadOlder()),
+              child: Text(_loadingOlder ? 'Loading…' : 'Load older messages'),
             ),
           );
         }
@@ -312,10 +299,12 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
 
   Widget _messageBubble(ChatMessage message) {
     final colors = Theme.of(context).colorScheme;
-    final alignment =
-        message.isMine ? Alignment.centerRight : Alignment.centerLeft;
-    final background =
-        message.isMine ? colors.primaryContainer : colors.surface;
+    final alignment = message.isMine
+        ? Alignment.centerRight
+        : Alignment.centerLeft;
+    final background = message.isMine
+        ? colors.primaryContainer
+        : colors.surface;
 
     final localTime = message.sentAt.toLocal();
     final time =
@@ -330,10 +319,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         ),
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 5),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 10,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             color: background,
             borderRadius: BorderRadius.circular(16),
@@ -345,10 +331,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
             children: [
               Text(message.text),
               const SizedBox(height: 4),
-              Text(
-                time,
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
+              Text(time, style: Theme.of(context).textTheme.labelSmall),
             ],
           ),
         ),
@@ -430,9 +413,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         actions: [
           IconButton(
             tooltip: 'Reload messages',
-            onPressed: () => unawaited(
-              _loadInitial(showSpinner: true),
-            ),
+            onPressed: () => unawaited(_loadInitial(showSpinner: true)),
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -443,10 +424,7 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
             Container(
               width: double.infinity,
               color: Theme.of(context).colorScheme.errorContainer,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 8,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Text(_error!),
             ),
           Expanded(child: _messageList()),

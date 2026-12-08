@@ -43,8 +43,7 @@ class ChatRoom {
       id: _intValue(json['id']),
       swapRequestId: _intValue(json['swap_request']),
       partnerUsername: username,
-      partnerName:
-          (json['partner_display_name'] ?? username).toString(),
+      partnerName: (json['partner_display_name'] ?? username).toString(),
       isActive: json['is_active'] == true,
       unreadCount: _intValue(json['unread_count']),
       lastMessage: json['last_message']?.toString(),
@@ -125,10 +124,7 @@ class ChatRepository {
   }
 
   Future<ChatMessagePage> loadLatestMessages(int roomId) async {
-    final json = await api.request(
-      'GET',
-      _messagesPath(roomId),
-    );
+    final json = await api.request('GET', _messagesPath(roomId));
     return ChatMessagePage.fromJson(json);
   }
 
@@ -136,10 +132,7 @@ class ChatRepository {
     int roomId, {
     required int after,
   }) async {
-    final json = await api.request(
-      'GET',
-      _messagesPath(roomId, after: after),
-    );
+    final json = await api.request('GET', _messagesPath(roomId, after: after));
     return ChatMessagePage.fromJson(json);
   }
 
@@ -154,10 +147,7 @@ class ChatRepository {
     return ChatMessagePage.fromJson(json);
   }
 
-  Future<ChatMessage> sendMessage(
-    int roomId,
-    String text,
-  ) async {
+  Future<ChatMessage> sendMessage(int roomId, String text) async {
     final json = await api.request(
       'POST',
       'chat/rooms/$roomId/messages/',
@@ -170,11 +160,7 @@ class ChatRepository {
     await api.request('POST', 'chat/rooms/$roomId/read/');
   }
 
-  String _messagesPath(
-    int roomId, {
-    int? after,
-    int? before,
-  }) {
+  String _messagesPath(int roomId, {int? after, int? before}) {
     final query = <String, String>{'limit': '30'};
 
     if (after != null) query['after'] = '$after';

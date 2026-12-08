@@ -7,10 +7,7 @@ import 'chat_repository.dart';
 import 'chat_room_page.dart';
 
 class ChatPage extends StatefulWidget {
-  const ChatPage({
-    super.key,
-    required this.api,
-  });
+  const ChatPage({super.key, required this.api});
 
   final ApiClient api;
 
@@ -70,10 +67,12 @@ class _ChatPageState extends State<ChatPage> {
     final query = _query.trim().toLowerCase();
     if (query.isEmpty) return _rooms;
 
-    return _rooms.where((room) {
-      final text = '${room.partnerName} ${room.lastMessage ?? ''}';
-      return text.toLowerCase().contains(query);
-    }).toList(growable: false);
+    return _rooms
+        .where((room) {
+          final text = '${room.partnerName} ${room.lastMessage ?? ''}';
+          return text.toLowerCase().contains(query);
+        })
+        .toList(growable: false);
   }
 
   @override
@@ -167,8 +166,8 @@ class _ChatPageState extends State<ChatPage> {
               preview?.isNotEmpty == true
                   ? preview!
                   : room.isActive
-                      ? 'Start a conversation'
-                      : 'Chat closed',
+                  ? 'Start a conversation'
+                  : 'Chat closed',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -184,10 +183,7 @@ class _ChatPageState extends State<ChatPage> {
             onTap: () async {
               await Navigator.of(context).push<void>(
                 MaterialPageRoute<void>(
-                  builder: (_) => ChatRoomPage(
-                    api: widget.api,
-                    room: room,
-                  ),
+                  builder: (_) => ChatRoomPage(api: widget.api, room: room),
                 ),
               );
 
