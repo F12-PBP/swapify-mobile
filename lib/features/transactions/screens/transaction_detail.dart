@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:swapify_mobile/core/theme/app_theme.dart'; // Adjust filename if needed
 import 'package:swapify_mobile/features/transactions/models/transaction.dart';
-import 'package:swapify_mobile/features/transactions/services/transaction_service.dart';
 import 'package:swapify_mobile/features/transactions/screens/transaction_update_sheet.dart';
+import 'package:swapify_mobile/features/transactions/services/transaction_service.dart';
 
 /// Lightweight summary of a clothing item in the swap request.
 class SwapPieceItem {
@@ -26,8 +27,6 @@ class TransactionDetailScreen extends StatefulWidget {
     this.requestedClothing,
     this.hasReviewed = false,
     this.isSubmitting = false,
-    this.onPieceTap,
-    this.onConfirmReceived,
     this.onWriteReview,
   });
 
@@ -43,8 +42,6 @@ class TransactionDetailScreen extends StatefulWidget {
   final bool hasReviewed;
   final bool isSubmitting;
 
-  final ValueChanged<SwapPieceItem>? onPieceTap;
-  final VoidCallback? onConfirmReceived;
   final VoidCallback? onWriteReview;
 
   @override
@@ -53,13 +50,7 @@ class TransactionDetailScreen extends StatefulWidget {
 }
 
 class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
-  // Design palette tokens
-  static const _maroon = Color(0xFF6B141A);
-  static const _blushSurface = Color(0xFFFCF6F6);
-  static const _blushBorder = Color(0xFFF1E5E5);
-  static const _avatarBg = Color(0xFFF6E7E7);
-  static const _beigeSurface = Color(0xFFF6F4EF);
-  static const _oliveInk = Color(0xFF5C5849);
+  // Semantic status badge colors (not covered by SwapifyColors)
   static const _emerald = Color(0xFF1E7E50);
   static const _emeraldBg = Color(0xFFE5F5EC);
   static const _amberDot = Color(0xFFE29D21);
@@ -67,13 +58,16 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
   static const _amberBg = Color(0xFFFDF6DF);
   static const _crimson = Color(0xFFB83B3B);
   static const _crimsonBg = Color(0xFFFCEAEA);
-  static const _textPrimary = Color(0xFF1C1919);
-  static const _textMuted = Color(0xFF8E8888);
-  static const _borderSubtle = Color(0xFFECE8E8);
+  static const _infoBlue = Color(0xFF1D4ED8);
+  static const _infoDot = Color(0xFF2563EB);
+  static const _infoBg = Color(0xFFEAF2FE);
 
   late Transaction transaction;
   late final TransactionService service;
   late final bool isRequester;
+  bool _isActionSubmitting = false;
+
+  bool get _isBusy => widget.isSubmitting || _isActionSubmitting;
 
   @override
   void initState() {
@@ -95,7 +89,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
     final saved = await showUpdateTransactionBottomSheet(
       context,
       transaction: transaction,
-      isRequester: widget.isRequester,
+      isRequester: isRequester,
       service: service,
       token: widget.token,
     );
@@ -107,15 +101,12 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
       );
     }
   }
-  bool _isActionSubmitting = false;
-
-  bool get _isBusy => widget.isSubmitting || _isActionSubmitting;
 
   Future<void> _handleToggleValidateResi() async {
     final txId = transaction.id;
     if (txId == null || _isBusy) return;
 
-    final partnerResiValid = widget.isRequester
+    final partnerResiValid = isRequester
         ? transaction.ownerResiValid
         : transaction.requesterResiValid;
 
@@ -155,7 +146,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
     final txId = transaction.id;
     if (txId == null || _isBusy) return;
 
-    final myStarted = widget.isRequester
+    final myStarted = isRequester
         ? transaction.requesterStarted
         : transaction.ownerStarted;
 
@@ -186,6 +177,43 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Network error. Could not update ready status.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleConfirmReceived() async {
+    final txId = transaction.id;
+    if (txId == null || _isBusy) return;
+
+    setState(() => _isActionSubmitting = true);
+
+    try {
+      final result = await service.confirmReceived(
+        txId,
+        token: widget.token,
+      );
+
+      if (!mounted) return;
+      setState(() {
+        transaction = result.transaction;
+        _isActionSubmitting = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.message)),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _isActionSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isActionSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Network error. Could not confirm item receipt.'),
         ),
       );
     }
@@ -237,9 +265,9 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: SwapifyColors.surface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: SwapifyColors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
@@ -254,12 +282,12 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                 width: 40,
                 height: 40,
                 decoration: const BoxDecoration(
-                  color: Color(0xFFF5F3F2),
+                  color: SwapifyColors.background,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.chevron_left,
-                  color: _textPrimary,
+                  color: SwapifyColors.text,
                   size: 22,
                 ),
               ),
@@ -269,7 +297,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
         title: const Text(
           'Swap Information',
           style: TextStyle(
-            color: _textPrimary,
+            color: SwapifyColors.text,
             fontSize: 18,
             fontWeight: FontWeight.w600,
           ),
@@ -293,7 +321,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: _textPrimary,
+                          color: SwapifyColors.text,
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -309,7 +337,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: _textPrimary,
+                          color: SwapifyColors.text,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -327,6 +355,10 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
   }
 
   Widget _buildSummaryCard() {
+    final labelColor = SwapifyColors.surface.withValues(alpha: 0.72);
+    const valueColor = SwapifyColors.surface;
+    final dividerColor = SwapifyColors.surface.withValues(alpha: 0.16);
+
     final statusBadge = switch (transaction.status) {
       TransactionStatus.waiting => (
         label: 'Waiting',
@@ -336,9 +368,9 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
       ),
       TransactionStatus.inProgress => (
         label: 'In Progress',
-        bg: const Color(0xFFEAF2FE),
-        dot: const Color(0xFF2563EB),
-        text: const Color(0xFF1D4ED8),
+        bg: _infoBg,
+        dot: _infoDot,
+        text: _infoBlue,
       ),
       TransactionStatus.completed => (
         label: 'Completed',
@@ -361,11 +393,10 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
     };
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: _blushSurface,
+        color: SwapifyColors.primary,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _blushBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -377,11 +408,11 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Swap ID',
                       style: TextStyle(
                         fontSize: 11.5,
-                        color: _textMuted,
+                        color: labelColor,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -391,7 +422,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                       style: const TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
-                        color: _textPrimary,
+                        color: valueColor,
                       ),
                     ),
                   ],
@@ -399,8 +430,8 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 5,
+                  horizontal: 12,
+                  vertical: 6,
                 ),
                 decoration: BoxDecoration(
                   color: statusBadge.bg,
@@ -410,8 +441,8 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
-                      width: 6,
-                      height: 6,
+                      width: 7,
+                      height: 7,
                       decoration: BoxDecoration(
                         color: statusBadge.dot,
                         shape: BoxShape.circle,
@@ -431,9 +462,9 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
               ),
             ],
           ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 14),
-            child: Divider(height: 1, color: _blushBorder),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Divider(height: 1, color: dividerColor),
           ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -442,11 +473,11 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Accepted on',
                       style: TextStyle(
                         fontSize: 11.5,
-                        color: _textMuted,
+                        color: labelColor,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -461,8 +492,8 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                       style: const TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
-                        color: _textPrimary,
-                        height: 1.3,
+                        color: valueColor,
+                        height: 1.35,
                       ),
                     ),
                   ],
@@ -473,11 +504,11 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Method',
                       style: TextStyle(
                         fontSize: 11.5,
-                        color: _textMuted,
+                        color: labelColor,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -487,8 +518,8 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                       style: const TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
-                        color: _textPrimary,
-                        height: 1.3,
+                        color: valueColor,
+                        height: 1.35,
                       ),
                     ),
                   ],
@@ -579,7 +610,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: _textPrimary,
+            color: SwapifyColors.text,
           ),
         ),
         const SizedBox(height: 12),
@@ -587,7 +618,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: _beigeSurface,
+            color: SwapifyColors.background,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(
@@ -628,12 +659,12 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
-            color: _textPrimary,
+            color: SwapifyColors.text,
           ),
         ),
         const SizedBox(height: 12),
         _DeliveryInfoCard(
-          name: widget.isRequester
+          name: isRequester
               ? '${widget.requesterName} (you)'
               : widget.requesterName,
           isVerified: transaction.requesterResiValid,
@@ -648,9 +679,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
         ),
         const SizedBox(height: 10),
         _DeliveryInfoCard(
-          name: !widget.isRequester
-              ? '${widget.ownerName} (you)'
-              : widget.ownerName,
+          name: !isRequester ? '${widget.ownerName} (you)' : widget.ownerName,
           isVerified: transaction.ownerResiValid,
           courier: transaction.ownerCourier,
           resi: transaction.ownerResi,
@@ -676,8 +705,9 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
         ? (transaction.requesterReceived ? 'Received' : 'Not confirmed')
         : (transaction.requesterStarted ? 'Ready to start!' : 'Not confirmed');
 
-    final ownerPositive =
-        bothStarted ? transaction.ownerReceived : transaction.ownerStarted;
+    final ownerPositive = bothStarted
+        ? transaction.ownerReceived
+        : transaction.ownerStarted;
     final ownerBadgeText = bothStarted
         ? (transaction.ownerReceived ? 'Received' : 'Not confirmed')
         : (transaction.ownerStarted ? 'Ready to start!' : 'Not confirmed');
@@ -686,7 +716,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
       children: [
         _ParticipantConfirmationRow(
           rawName: widget.requesterName,
-          displayName: widget.isRequester
+          displayName: isRequester
               ? '${widget.requesterName} (you)'
               : widget.requesterName,
           badgeText: requesterBadgeText,
@@ -695,7 +725,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
         const SizedBox(height: 10),
         _ParticipantConfirmationRow(
           rawName: widget.ownerName,
-          displayName: !widget.isRequester
+          displayName: !isRequester
               ? '${widget.ownerName} (you)'
               : widget.ownerName,
           badgeText: ownerBadgeText,
@@ -715,10 +745,10 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
       final isDelivery = transaction.method == TransactionMethod.delivery;
       final bothResiValid =
           transaction.requesterResiValid && transaction.ownerResiValid;
-      final myStarted = widget.isRequester
+      final myStarted = isRequester
           ? transaction.requesterStarted
           : transaction.ownerStarted;
-      final partnerResiValid = widget.isRequester
+      final partnerResiValid = isRequester
           ? transaction.ownerResiValid
           : transaction.requesterResiValid;
 
@@ -736,64 +766,68 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
       content = Row(
         children: [
           Expanded(
+            // Inherits StadiumBorder, primary border, and text style from AppTheme.outlinedButtonTheme
             child: OutlinedButton(
-              onPressed: widget.isSubmitting ? null : _handleUpdateInfo,
+              onPressed: _isBusy ? null : _handleUpdateInfo,
               style: OutlinedButton.styleFrom(
-                foregroundColor: _maroon,
-                side: const BorderSide(color: _maroon, width: 1.3),
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: const StadiumBorder(),
               ),
-              child: const Text(
-                'Update info',
-                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
-              ),
+              child: const Text('Update info'),
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
+            // Inherits primary/onPrimary from AppTheme.colorScheme
             child: FilledButton(
-              onPressed: widget.isSubmitting ? null : primaryAction,
+              onPressed: _isBusy ? null : primaryAction,
               style: FilledButton.styleFrom(
-                backgroundColor: _maroon,
-                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: const StadiumBorder(),
               ),
-              child: Text(
-                primaryLabel,
-                style: const TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              child: _isActionSubmitting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: SwapifyColors.surface,
+                      ),
+                    )
+                  : Text(
+                      primaryLabel,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
             ),
           ),
         ],
       );
-    } else if (transaction.status == TransactionStatus.inProgress && isAccepted) {
-      final myReceived = isRequester ? transaction.requesterReceived : transaction.ownerReceived;
+    } else if (transaction.status == TransactionStatus.inProgress &&
+        isAccepted) {
+      final myReceived = isRequester
+          ? transaction.requesterReceived
+          : transaction.ownerReceived;
 
       if (myReceived) {
         content = const Text(
           'Your item has been confirmed. Waiting for your partner to confirm theirs.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13.5, color: _textMuted),
+          style: TextStyle(fontSize: 13.5, color: SwapifyColors.muted),
         );
       } else {
         content = SizedBox(
           width: double.infinity,
           child: FilledButton(
-            onPressed: widget.isSubmitting ? null : widget.onConfirmReceived,
+            onPressed: _isBusy ? null : _handleConfirmReceived,
             style: FilledButton.styleFrom(
-              backgroundColor: _maroon,
-              foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: const StadiumBorder(),
             ),
             child: const Text(
               'Confirm Clothes Received',
-              style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
           ),
         );
@@ -803,22 +837,20 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
         content = const Text(
           'Review submitted. Thank you for sharing your experience.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13.5, color: _textMuted),
+          style: TextStyle(fontSize: 13.5, color: SwapifyColors.muted),
         );
       } else {
         content = SizedBox(
           width: double.infinity,
           child: FilledButton(
-            onPressed: widget.isSubmitting ? null : widget.onWriteReview,
+            onPressed: _isBusy ? null : widget.onWriteReview,
             style: FilledButton.styleFrom(
-              backgroundColor: _maroon,
-              foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: const StadiumBorder(),
             ),
             child: const Text(
               'Write a Review',
-              style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
           ),
         );
@@ -827,14 +859,14 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
       content = const Text(
         'Actions are unavailable for this exchange.',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 13.5, color: _textMuted),
+        style: TextStyle(fontSize: 13.5, color: SwapifyColors.muted),
       );
     }
 
     return Container(
       decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: _borderSubtle)),
+        color: SwapifyColors.surface,
+        border: Border(top: BorderSide(color: SwapifyColors.border)),
       ),
       padding: EdgeInsets.fromLTRB(
         20,
@@ -886,25 +918,29 @@ class _ProgressStepTile extends StatelessWidget {
     if (isCompleted) {
       circleBg = _TransactionDetailScreenState._emerald;
       circleBorder = null;
-      circleChild = const Icon(Icons.check, size: 15, color: Colors.white);
+      circleChild = const Icon(
+        Icons.check,
+        size: 15,
+        color: SwapifyColors.surface,
+      );
     } else if (isActive) {
-      circleBg = _TransactionDetailScreenState._maroon;
+      circleBg = SwapifyColors.primary;
       circleBorder = null;
       circleChild = Text(
         '${data.number}',
         style: const TextStyle(
-          color: Colors.white,
+          color: SwapifyColors.surface,
           fontSize: 12.5,
           fontWeight: FontWeight.w700,
         ),
       );
     } else {
-      circleBg = const Color(0xFFF3F0F0);
-      circleBorder = const Color(0xFFE2DCDC);
+      circleBg = SwapifyColors.background;
+      circleBorder = SwapifyColors.border;
       circleChild = Text(
         '${data.number}',
         style: const TextStyle(
-          color: _TransactionDetailScreenState._textMuted,
+          color: SwapifyColors.muted,
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
         ),
@@ -912,12 +948,12 @@ class _ProgressStepTile extends StatelessWidget {
     }
 
     final titleColor = (isCompleted || isActive)
-        ? _TransactionDetailScreenState._textPrimary
-        : _TransactionDetailScreenState._textMuted;
+        ? SwapifyColors.text
+        : SwapifyColors.muted;
 
     final lineColor = isCompleted
         ? _TransactionDetailScreenState._emerald
-        : const Color(0xFFE5E0E0);
+        : SwapifyColors.border;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -966,7 +1002,7 @@ class _ProgressStepTile extends StatelessWidget {
                   data.subtitle,
                   style: const TextStyle(
                     fontSize: 12,
-                    color: _TransactionDetailScreenState._textMuted,
+                    color: SwapifyColors.muted,
                   ),
                 ),
               ],
@@ -999,10 +1035,10 @@ class _InfoIconRow extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: const BoxDecoration(
-            color: Colors.white,
+            color: SwapifyColors.surface,
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, size: 19, color: _TransactionDetailScreenState._oliveInk),
+          child: Icon(icon, size: 19, color: SwapifyColors.secondary),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -1014,7 +1050,7 @@ class _InfoIconRow extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: _TransactionDetailScreenState._oliveInk,
+                  color: SwapifyColors.secondary,
                 ),
               ),
               const SizedBox(height: 2),
@@ -1023,11 +1059,10 @@ class _InfoIconRow extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12.5,
                   color: isPlaceholder
-                      ? _TransactionDetailScreenState._textMuted
-                      : _TransactionDetailScreenState._textPrimary,
-                  fontWeight: isPlaceholder
-                      ? FontWeight.normal
-                      : FontWeight.w500,
+                      ? SwapifyColors.muted
+                      : SwapifyColors.text,
+                  fontWeight:
+                      isPlaceholder ? FontWeight.normal : FontWeight.w500,
                 ),
               ),
             ],
@@ -1059,7 +1094,7 @@ class _DeliveryInfoCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _TransactionDetailScreenState._beigeSurface,
+        color: SwapifyColors.background,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -1073,7 +1108,7 @@ class _DeliveryInfoCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: _TransactionDetailScreenState._textPrimary,
+                    color: SwapifyColors.text,
                   ),
                 ),
               ),
@@ -1152,9 +1187,9 @@ class _ParticipantConfirmationRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: SwapifyColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _TransactionDetailScreenState._borderSubtle),
+        border: Border.all(color: SwapifyColors.border),
       ),
       child: Row(
         children: [
@@ -1163,7 +1198,7 @@ class _ParticipantConfirmationRow extends StatelessWidget {
             height: 36,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
-              color: _TransactionDetailScreenState._avatarBg,
+              color: SwapifyColors.primaryLight,
               shape: BoxShape.circle,
             ),
             child: Text(
@@ -1171,7 +1206,7 @@ class _ParticipantConfirmationRow extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: _TransactionDetailScreenState._maroon,
+                color: SwapifyColors.primary,
               ),
             ),
           ),
@@ -1182,7 +1217,7 @@ class _ParticipantConfirmationRow extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: _TransactionDetailScreenState._textPrimary,
+                color: SwapifyColors.text,
               ),
             ),
           ),

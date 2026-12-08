@@ -34,8 +34,6 @@ class TransactionsPage extends StatelessWidget {
           token: 'dummy-token',
           // Remove `service` below to hit your real Django API
           service: _DummyTransactionService(),
-          onConfirmReceived: () =>
-              showMockAction(screenContext, 'Confirm Clothes Received'),
           onWriteReview: () => showMockAction(screenContext, 'Write a Review'),
         ),
       ),
