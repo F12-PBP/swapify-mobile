@@ -14,7 +14,11 @@ void main() {
     final session = SessionController(
       ApiClient(
         client: MockClient(
-          (request) async => http.Response('{"results":[],"count":0}', 200),
+          (request) async => http.Response(
+            '{"count":0,"next":null,"results":[]}',
+            200,
+            headers: {'content-type': 'application/json'},
+          ),
         ),
       ),
     );
@@ -29,6 +33,8 @@ void main() {
         home: NavigationShell(session: session),
       ),
     );
+    await tester.pumpAndSettle();
+    expect(find.text('My Wardrobe'), findsOneWidget);
     expect(find.byType(CatalogPage), findsOneWidget);
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();

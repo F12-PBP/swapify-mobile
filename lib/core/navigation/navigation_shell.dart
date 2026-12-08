@@ -24,7 +24,7 @@ class _NavigationShellState extends State<NavigationShell> {
     CatalogPage(api: widget.session.api),
     const SwapsPage(),
     const TransactionsPage(),
-    const ChatPage(),
+    ChatPage(api: widget.session.api),
     ProfilePage(session: widget.session),
   ];
 

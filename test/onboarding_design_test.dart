@@ -28,7 +28,11 @@ class FakeSession extends SessionController {
     : super(
         ApiClient(
           client: MockClient(
-            (_) async => http.Response('{"results":[],"count":0}', 200),
+            (request) async => http.Response(
+              '{"count":0,"next":null,"results":[]}',
+              200,
+              headers: {'content-type': 'application/json'},
+            ),
           ),
         ),
       ) {
@@ -70,6 +74,8 @@ void main() {
     );
     await tester.tap(find.text('Explore'));
     await tester.pumpAndSettle();
+    expect(find.text('Discover'), findsOneWidget);
+    expect(find.text('No pieces to discover yet'), findsOneWidget);
     expect(find.byType(CatalogPage), findsOneWidget);
     expect(
       tester.widget<CatalogPage>(find.byType(CatalogPage)).initialPublicView,
