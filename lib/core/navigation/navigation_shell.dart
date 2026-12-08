@@ -24,7 +24,11 @@ class _NavigationShellState extends State<NavigationShell> {
   int _selectedIndex = 0;
 
   late final _pages = <Widget>[
-    CatalogPage(api: widget.session.api),
+    CatalogPage(
+      api: widget.session.api,
+      locationLabelBuilder: () => widget.session.profile?.city,
+      onUpdateLocation: () => setState(() => _selectedIndex = 4),
+    ),
     const SwapsPage(),
     const TransactionsPage(),
     ChatPage(api: widget.session.api),
@@ -70,41 +74,49 @@ class _NavigationShellState extends State<NavigationShell> {
           ],
         ),
       ),
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: SwapifyColors.border)),
-        ),
-        child: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) =>
-              setState(() => _selectedIndex = index),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.checkroom_outlined),
-              selectedIcon: Icon(Icons.checkroom),
-              label: 'Wardrobe',
+      bottomNavigationBar: SizedBox(
+        height: 80,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 390),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: SwapifyColors.border)),
+              ),
+              child: NavigationBar(
+                selectedIndex: _selectedIndex,
+                onDestinationSelected: (index) =>
+                    setState(() => _selectedIndex = index),
+                destinations: const [
+                  NavigationDestination(
+                    icon: Icon(Icons.checkroom_outlined),
+                    selectedIcon: Icon(Icons.checkroom),
+                    label: 'Wardrobe',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.swap_horiz_outlined),
+                    selectedIcon: Icon(Icons.swap_horiz),
+                    label: 'Swaps',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.local_shipping_outlined),
+                    selectedIcon: Icon(Icons.local_shipping),
+                    label: 'Activity',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.chat_bubble_outline),
+                    selectedIcon: Icon(Icons.chat_bubble),
+                    label: 'Chat',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.person_outline),
+                    selectedIcon: Icon(Icons.person),
+                    label: 'Profile',
+                  ),
+                ],
+              ),
             ),
-            NavigationDestination(
-              icon: Icon(Icons.swap_horiz_outlined),
-              selectedIcon: Icon(Icons.swap_horiz),
-              label: 'Swaps',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.local_shipping_outlined),
-              selectedIcon: Icon(Icons.local_shipping),
-              label: 'Activity',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.chat_bubble_outline),
-              selectedIcon: Icon(Icons.chat_bubble),
-              label: 'Chat',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person),
-              label: 'Profile',
-            ),
-          ],
+          ),
         ),
       ),
     );

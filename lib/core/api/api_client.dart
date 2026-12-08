@@ -95,14 +95,18 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? data,
     XFile? photo,
+    List<XFile>? photos,
     String photoFieldName = 'new_profile_picture',
+    String photosFieldName = 'new_images',
   }) async {
     final body = await _request(
       method,
       path,
       data: data,
       photo: photo,
+      photos: photos,
       photoFieldName: photoFieldName,
+      photosFieldName: photosFieldName,
     );
     if (body is Map) return Map<String, dynamic>.from(body);
     throw _unexpectedResponse();
@@ -129,7 +133,9 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? data,
     XFile? photo,
+    List<XFile>? photos,
     String photoFieldName = 'new_profile_picture',
+    String photosFieldName = 'new_images',
   }) async {
     if (method != 'GET' &&
         (kIsWeb || _token == null) &&
@@ -140,7 +146,7 @@ class ApiClient {
     }
     final uri = _uri(path);
     final http.BaseRequest req;
-    if (photo != null) {
+    if (photo != null || (photos?.isNotEmpty ?? false)) {
       final multi = http.MultipartRequest(method, uri);
       for (final entry in (data ?? {}).entries) {
         final value = entry.value;
@@ -154,25 +160,29 @@ class ApiClient {
           multi.fields[entry.key] = value.toString();
         }
       }
-      final bytes = await photo.readAsBytes();
-      final ext = photo.name.toLowerCase().split('.').last;
-      final type = switch (ext) {
-        'jpg' || 'jpeg' => 'jpeg',
-        'png' => 'png',
-        'webp' => 'webp',
-        _ => '',
-      };
-      if (type.isEmpty || bytes.length > 5 * 1024 * 1024) {
-        throw ApiException(0, 'Choose a JPG, PNG, or WebP image up to 5 MB.');
-      }
-      multi.files.add(
-        http.MultipartFile.fromBytes(
-          photoFieldName,
+      Future<void> addPhoto(XFile upload, String fieldName) async {
+        final bytes = await upload.readAsBytes();
+        final ext = upload.name.toLowerCase().split('.').last;
+        final type = switch (ext) {
+          'jpg' || 'jpeg' => 'jpeg',
+          'png' => 'png',
+          'webp' => 'webp',
+          _ => '',
+        };
+        if (type.isEmpty || bytes.length > 5 * 1024 * 1024) {
+          throw ApiException(0, 'Choose a JPG, PNG, or WebP image up to 5 MB.');
+        }
+        multi.files.add(http.MultipartFile.fromBytes(
+          fieldName,
           bytes,
-          filename: photo.name,
+          filename: upload.name,
           contentType: MediaType('image', type),
-        ),
-      );
+        ));
+      }
+      if (photo != null) await addPhoto(photo, photoFieldName);
+      for (final upload in photos ?? const <XFile>[]) {
+        await addPhoto(upload, photosFieldName);
+      }
       req = multi;
     } else {
       final plain = http.Request(method, uri);
