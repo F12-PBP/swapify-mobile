@@ -3,11 +3,7 @@ import 'package:swapify_mobile/features/transactions/models/transaction.dart';
 
 /// Lightweight summary of a clothing item in the swap request.
 class SwapPieceItem {
-  const SwapPieceItem({
-    required this.id,
-    required this.name,
-    this.imageUrl,
-  });
+  const SwapPieceItem({required this.id, required this.name, this.imageUrl});
 
   final String id;
   final String name;
@@ -207,35 +203,35 @@ class TransactionDetailScreen extends StatelessWidget {
   Widget _buildSummaryCard() {
     final statusBadge = switch (transaction.status) {
       TransactionStatus.waiting => (
-          label: 'Waiting',
-          bg: _amberBg,
-          dot: _amberDot,
-          text: _amberText,
-        ),
+        label: 'Waiting',
+        bg: _amberBg,
+        dot: _amberDot,
+        text: _amberText,
+      ),
       TransactionStatus.inProgress => (
-          label: 'In Progress',
-          bg: const Color(0xFFEAF2FE),
-          dot: const Color(0xFF2563EB),
-          text: const Color(0xFF1D4ED8),
-        ),
+        label: 'In Progress',
+        bg: const Color(0xFFEAF2FE),
+        dot: const Color(0xFF2563EB),
+        text: const Color(0xFF1D4ED8),
+      ),
       TransactionStatus.completed => (
-          label: 'Completed',
-          bg: _emeraldBg,
-          dot: _emerald,
-          text: _emerald,
-        ),
+        label: 'Completed',
+        bg: _emeraldBg,
+        dot: _emerald,
+        text: _emerald,
+      ),
       TransactionStatus.cancelled => (
-          label: 'Cancelled',
-          bg: _crimsonBg,
-          dot: _crimson,
-          text: _crimson,
-        ),
+        label: 'Cancelled',
+        bg: _crimsonBg,
+        dot: _crimson,
+        text: _crimson,
+      ),
       TransactionStatus.disputed => (
-          label: 'Disputed',
-          bg: _crimsonBg,
-          dot: _crimson,
-          text: _crimson,
-        ),
+        label: 'Disputed',
+        bg: _crimsonBg,
+        dot: _crimson,
+        text: _crimson,
+      ),
     };
 
     return Container(
@@ -424,8 +420,8 @@ class TransactionDetailScreen extends StatelessWidget {
         state: isCompleted
             ? _StepVisualState.completed
             : (isInProgress
-                ? _StepVisualState.active
-                : _StepVisualState.upcoming),
+                  ? _StepVisualState.active
+                  : _StepVisualState.upcoming),
       ),
       _StepData(
         number: 4,
@@ -440,10 +436,7 @@ class TransactionDetailScreen extends StatelessWidget {
     return Column(
       children: [
         for (int i = 0; i < steps.length; i++)
-          _ProgressStepTile(
-            data: steps[i],
-            isLast: i == steps.length - 1,
-          ),
+          _ProgressStepTile(data: steps[i], isLast: i == steps.length - 1),
       ],
     );
   }
@@ -546,14 +539,16 @@ class TransactionDetailScreen extends StatelessWidget {
     final bothStarted =
         transaction.requesterStarted && transaction.ownerStarted;
 
-    final requesterPositive =
-        bothStarted ? transaction.requesterReceived : transaction.requesterStarted;
+    final requesterPositive = bothStarted
+        ? transaction.requesterReceived
+        : transaction.requesterStarted;
     final requesterBadgeText = bothStarted
         ? (transaction.requesterReceived ? 'Received' : 'Not confirmed')
         : (transaction.requesterStarted ? 'Ready to start!' : 'Not confirmed');
 
-    final ownerPositive =
-        bothStarted ? transaction.ownerReceived : transaction.ownerStarted;
+    final ownerPositive = bothStarted
+        ? transaction.ownerReceived
+        : transaction.ownerStarted;
     final ownerBadgeText = bothStarted
         ? (transaction.ownerReceived ? 'Received' : 'Not confirmed')
         : (transaction.ownerStarted ? 'Ready to start!' : 'Not confirmed');
@@ -643,7 +638,8 @@ class TransactionDetailScreen extends StatelessWidget {
           ),
         ],
       );
-    } else if (transaction.status == TransactionStatus.inProgress && isAccepted) {
+    } else if (transaction.status == TransactionStatus.inProgress &&
+        isAccepted) {
       final myReceived = isRequester
           ? transaction.requesterReceived
           : transaction.ownerReceived;
@@ -743,10 +739,7 @@ class _StepData {
 }
 
 class _ProgressStepTile extends StatelessWidget {
-  const _ProgressStepTile({
-    required this.data,
-    required this.isLast,
-  });
+  const _ProgressStepTile({required this.data, required this.isLast});
 
   final _StepData data;
   final bool isLast;
@@ -879,11 +872,7 @@ class _InfoIconRow extends StatelessWidget {
             color: Colors.white,
             shape: BoxShape.circle,
           ),
-          child: Icon(
-            icon,
-            size: 19,
-            color: TransactionDetailScreen._oliveInk,
-          ),
+          child: Icon(icon, size: 19, color: TransactionDetailScreen._oliveInk),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -906,8 +895,9 @@ class _InfoIconRow extends StatelessWidget {
                   color: isPlaceholder
                       ? TransactionDetailScreen._textMuted
                       : TransactionDetailScreen._textPrimary,
-                  fontWeight:
-                      isPlaceholder ? FontWeight.normal : FontWeight.w500,
+                  fontWeight: isPlaceholder
+                      ? FontWeight.normal
+                      : FontWeight.w500,
                 ),
               ),
             ],

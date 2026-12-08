@@ -76,17 +76,11 @@ class _UpdateTransactionBottomSheetState
       _courierController = TextEditingController(
         text: tx.requesterCourier ?? '',
       );
-      _resiController = TextEditingController(
-        text: tx.requesterResi ?? '',
-      );
+      _resiController = TextEditingController(text: tx.requesterResi ?? '');
       _deliveryEstimate = tx.requesterDeliveryEstimate;
     } else {
-      _courierController = TextEditingController(
-        text: tx.ownerCourier ?? '',
-      );
-      _resiController = TextEditingController(
-        text: tx.ownerResi ?? '',
-      );
+      _courierController = TextEditingController(text: tx.ownerCourier ?? '');
+      _resiController = TextEditingController(text: tx.ownerResi ?? '');
       _deliveryEstimate = tx.ownerDeliveryEstimate;
     }
   }
@@ -130,10 +124,8 @@ class _UpdateTransactionBottomSheetState
       lastDate: now.add(const Duration(days: 365)),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: Theme.of(context).colorScheme.copyWith(
-                primary: _maroon,
-                onPrimary: Colors.white,
-              ),
+          colorScheme: Theme.of(context).colorScheme
+              .copyWith(primary: _maroon, onPrimary: Colors.white),
         ),
         child: child!,
       ),
@@ -146,10 +138,8 @@ class _UpdateTransactionBottomSheetState
       initialTime: TimeOfDay.fromDateTime(initialLocal),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: Theme.of(context).colorScheme.copyWith(
-                primary: _maroon,
-                onPrimary: Colors.white,
-              ),
+          colorScheme: Theme.of(context).colorScheme
+              .copyWith(primary: _maroon, onPrimary: Colors.white),
         ),
         child: child!,
       ),
@@ -189,8 +179,7 @@ class _UpdateTransactionBottomSheetState
 
       if (_fieldErrors.isNotEmpty) {
         setState(() {
-          _bannerError =
-              'Tracking number, courier, and estimated arrival are required for delivery.';
+          _bannerError = 'Tracking number, courier, and estimated arrival are required for delivery.';
         });
         return;
       }
@@ -221,18 +210,18 @@ class _UpdateTransactionBottomSheetState
       requesterCourier: isMeetup
           ? tx.requesterCourier
           : (widget.isRequester
-              ? _courierController.text.trim()
-              : tx.requesterCourier),
+                ? _courierController.text.trim()
+                : tx.requesterCourier),
       requesterResi: isMeetup
           ? tx.requesterResi
           : (widget.isRequester
-              ? _resiController.text.trim()
-              : tx.requesterResi),
+                ? _resiController.text.trim()
+                : tx.requesterResi),
       requesterDeliveryEstimate: isMeetup
           ? tx.requesterDeliveryEstimate
           : (widget.isRequester
-              ? _deliveryEstimate
-              : tx.requesterDeliveryEstimate),
+                ? _deliveryEstimate
+                : tx.requesterDeliveryEstimate),
       requesterResiValid: isMeetup
           ? tx.requesterResiValid
           : (widget.isRequester ? false : tx.requesterResiValid),
@@ -241,18 +230,16 @@ class _UpdateTransactionBottomSheetState
       ownerCourier: isMeetup
           ? tx.ownerCourier
           : (!widget.isRequester
-              ? _courierController.text.trim()
-              : tx.ownerCourier),
+                ? _courierController.text.trim()
+                : tx.ownerCourier),
       ownerResi: isMeetup
           ? tx.ownerResi
-          : (!widget.isRequester
-              ? _resiController.text.trim()
-              : tx.ownerResi),
+          : (!widget.isRequester ? _resiController.text.trim() : tx.ownerResi),
       ownerDeliveryEstimate: isMeetup
           ? tx.ownerDeliveryEstimate
           : (!widget.isRequester
-              ? _deliveryEstimate
-              : tx.ownerDeliveryEstimate),
+                ? _deliveryEstimate
+                : tx.ownerDeliveryEstimate),
       ownerResiValid: isMeetup
           ? tx.ownerResiValid
           : (!widget.isRequester ? false : tx.ownerResiValid),
