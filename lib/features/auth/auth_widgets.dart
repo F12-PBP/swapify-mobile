@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/motion/app_motion.dart';
@@ -206,6 +207,69 @@ class DesignButton extends StatelessWidget {
               ),
               child: Text(label),
             ),
+    ),
+  );
+}
+
+class MascotBackdrop extends StatelessWidget {
+  const MascotBackdrop({super.key, required this.child, this.complete = false});
+  final Widget child;
+  final bool complete;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: SizedBox(
+      width: 360,
+      height: 360,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SvgPicture.asset(
+            'assets/images/auth/${complete ? 'complete' : 'welcome'}_circle.svg',
+            width: 300,
+            height: 300,
+          ),
+          Opacity(
+            opacity: .5,
+            child: Image.asset(
+              'assets/images/auth/${complete ? 'complete' : 'welcome'}_ring.png',
+              width: 360,
+              height: 360,
+            ),
+          ),
+          if (!complete) ...[
+            Positioned(
+              left: 25,
+              top: 70,
+              child: SvgPicture.asset(
+                'assets/images/auth/welcome_dot_1.svg',
+                width: 14,
+                height: 14,
+              ),
+            ),
+            Positioned(
+              right: 35,
+              bottom: 100,
+              child: SvgPicture.asset(
+                'assets/images/auth/welcome_dot_2.svg',
+                width: 10,
+                height: 10,
+              ),
+            ),
+            Positioned(
+              right: -15,
+              top: 20,
+              child: SvgPicture.asset(
+                'assets/images/auth/welcome_dot_3.svg',
+                width: 70,
+                height: 70,
+              ),
+            ),
+          ],
+          child,
+        ],
+      ),
     ),
   );
 }

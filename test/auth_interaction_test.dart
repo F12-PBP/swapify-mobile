@@ -5,7 +5,6 @@ import 'package:http/testing.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
 import 'package:swapify_mobile/features/auth/auth_page.dart';
-import 'package:swapify_mobile/features/auth/auth_widgets.dart';
 import 'package:swapify_mobile/features/auth/session_controller.dart';
 
 class AuthTestSession extends SessionController {
@@ -36,7 +35,7 @@ void main() {
       );
       await tester.tap(find.text('I already have an account'));
       await tester.pumpAndSettle();
-      expect(find.byType(BrandLogo), findsOneWidget);
+      expect(find.byTooltip('Back to welcome'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('New to Swapify?  Create an account')).dy,
         greaterThan(
@@ -45,7 +44,7 @@ void main() {
       );
       await tester.tap(find.text('New to Swapify?  Create an account'));
       await tester.pumpAndSettle();
-      expect(find.byType(BrandLogo), findsOneWidget);
+      expect(find.byTooltip('Back to welcome'), findsOneWidget);
       expect(
         tester
             .getTopLeft(find.text('Already part of the community?  Sign in'))
