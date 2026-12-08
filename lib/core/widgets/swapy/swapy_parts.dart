@@ -49,17 +49,20 @@ abstract final class SwapyParts {
 <path d="M164 183C172 171.667 180.333 171.667 189 183M224 183C232 171.667 240.333 171.667 249 183" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke="#73141D"/>
 </svg>''';
 
+  /// Swapy's own open eyes (as in the sign-in artwork), scaled to this head.
   static const eyesOpen = r'''<svg width="400" height="440" viewBox="0 0 400 440" fill="none" xmlns="http://www.w3.org/2000/svg">
-<ellipse cx="174" cy="178.25" rx="10" ry="11.5" fill="#73141D"/>
-<circle cx="176.5" cy="173.75" r="3.5" fill="white"/>
-<ellipse cx="239" cy="178.25" rx="10" ry="11.5" fill="#73141D"/>
-<circle cx="241.5" cy="173.75" r="3.5" fill="white"/>
+<circle cx="176.412" cy="180.337" r="14.872" fill="#2B2525"/>
+<circle cx="181.99" cy="174.76" r="5.577" fill="white"/>
+<circle cx="176.412" cy="180.337" r="7.437" fill="#2B2525"/>
+<circle cx="180.131" cy="176.619" r="2.789" fill="white"/>
+<circle cx="235.9" cy="180.337" r="14.872" fill="#2B2525"/>
+<circle cx="241.478" cy="174.76" r="5.577" fill="white"/>
+<circle cx="235.9" cy="180.337" r="7.437" fill="#2B2525"/>
+<circle cx="239.617" cy="176.619" r="2.789" fill="white"/>
 </svg>''';
 
-  static const eyesBlink = r'''<svg width="400" height="440" viewBox="0 0 400 440" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect x="166" y="177.75" width="16" height="3" rx="1.5" fill="#73141D"/>
-<rect x="231" y="177.75" width="16" height="3" rx="1.5" fill="#73141D"/>
-</svg>''';
+  /// Vertical centre of [eyesOpen]; blinking squashes the eyes around it.
+  static const eyeCenterY = 180.337;
 
   /// Scarf band without the hanging tail.
   static const scarfBand = r'''<svg width="400" height="440" viewBox="0 0 400 440" fill="none" xmlns="http://www.w3.org/2000/svg">

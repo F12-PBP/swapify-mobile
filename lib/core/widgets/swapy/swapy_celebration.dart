@@ -74,7 +74,7 @@ class _SwapyCelebrationState extends State<SwapyCelebration>
   );
   late final _blink = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 120),
+    duration: const Duration(milliseconds: 160),
   );
   late final Listenable _ticks = Listenable.merge([
     _entrance,
@@ -109,7 +109,6 @@ class _SwapyCelebrationState extends State<SwapyCelebration>
   final _head = _layer(SwapyParts.head);
   final _eyesHappy = _layer(SwapyParts.eyesHappy);
   final _eyesOpen = _layer(SwapyParts.eyesOpen);
-  final _eyesBlink = _layer(SwapyParts.eyesBlink);
   final _scarfBand = _layer(SwapyParts.scarfBand);
   final _scarfTail = _layer(SwapyParts.scarfTail);
   final _partyHat = _layer(SwapyParts.partyHat);
@@ -334,11 +333,17 @@ class _SwapyCelebrationState extends State<SwapyCelebration>
     }
 
     final showHappyEyes = _phase != _Phase.idle || _hop.isAnimating;
+    // Blink: squash the open eyes shut and back open.
+    final eyeOpenness = _blink.isAnimating
+        ? 1 - .9 * math.sin(math.pi * _blink.value)
+        : 1.0;
     final eyes = showHappyEyes
-        ? _eyesHappy
-        : _blink.isAnimating
-        ? _eyesBlink
-        : _eyesOpen;
+        ? Positioned.fill(child: _eyesHappy)
+        : _part(
+            _eyesOpen,
+            pivot: const Offset(206, SwapyParts.eyeCenterY),
+            scaleY: eyeOpenness,
+          );
 
     return Stack(
       clipBehavior: Clip.none,
@@ -382,7 +387,7 @@ class _SwapyCelebrationState extends State<SwapyCelebration>
                   clipBehavior: Clip.none,
                   children: [
                     Positioned.fill(child: _head),
-                    Positioned.fill(child: eyes),
+                    eyes,
                     _part(
                       _partyHat,
                       pivot: const Offset(205, 120),

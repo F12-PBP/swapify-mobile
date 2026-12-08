@@ -8,6 +8,8 @@ import '../catalog/screens/catalog_page.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/motion/app_motion.dart';
 import '../../core/widgets/app_snackbar.dart';
+import '../../core/widgets/swapy/swapy_motion.dart';
+import '../../core/widgets/swapy/swapy_poses.dart';
 import 'auth_widgets.dart';
 import 'session_controller.dart';
 
@@ -430,10 +432,8 @@ class _AuthHero extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  SvgPicture.asset(
-                    register
-                        ? 'assets/images/auth/sign_up.svg'
-                        : 'assets/images/auth/sign_in.svg',
+                  SwapyMotion(
+                    pose: register ? SwapyPoses.signUp : SwapyPoses.signIn,
                     width: 110,
                     height: 126,
                   ),
@@ -535,7 +535,15 @@ class WelcomePage extends StatelessWidget {
                       ),
                       const Expanded(
                         child: Center(
-                          child: MascotBackdrop(child: _BouncingSwapy()),
+                          child: MascotBackdrop(
+                            child: SwapyMotion(
+                              pose: SwapyPoses.welcome,
+                              width: 259.2,
+                              height: 280.8,
+                              style: SwapyMotionStyle.bounce,
+                              mascotKey: ValueKey('welcome-mascot'),
+                            ),
+                          ),
                         ),
                       ),
                       Container(
@@ -606,58 +614,6 @@ class WelcomePage extends StatelessWidget {
         ),
       ),
     ),
-  );
-}
-
-class _BouncingSwapy extends StatefulWidget {
-  const _BouncingSwapy();
-
-  @override
-  State<_BouncingSwapy> createState() => _BouncingSwapyState();
-}
-
-class _BouncingSwapyState extends State<_BouncingSwapy>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1600),
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
-      _controller.stop();
-      _controller.value = 0;
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _controller,
-    child: SvgPicture.asset(
-      'assets/images/auth/welcome.svg',
-      key: const ValueKey('welcome-mascot'),
-      width: 259.2,
-      height: 280.8,
-    ),
-    builder: (context, child) {
-      final t = _controller.value;
-      final height = t < .38
-          ? Curves.easeOutCubic.transform(t / .38)
-          : t < .70
-          ? 1 - Curves.easeInCubic.transform((t - .38) / .32)
-          : 0.0;
-      return Transform.translate(offset: Offset(0, -height * 18), child: child);
-    },
   );
 }
 

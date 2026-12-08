@@ -9,6 +9,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../auth/auth_widgets.dart';
 import '../../core/motion/app_motion.dart';
 import '../../core/widgets/app_snackbar.dart';
+import '../../core/widgets/swapy/swapy_motion.dart';
+import '../../core/widgets/swapy/swapy_poses.dart';
 
 import '../auth/auth_page.dart';
 import '../auth/session_controller.dart';
@@ -134,9 +136,9 @@ class _OnboardingHeader extends StatelessWidget {
       _ => 'Choose the pieces you love. You can always explore everything and change these later.',
     };
     final artwork = switch (step) {
-      1 => 'onboarding_profile',
-      2 => 'onboarding_location',
-      _ => 'onboarding_style',
+      1 => SwapyPoses.onboardingProfile,
+      2 => SwapyPoses.onboardingLocation,
+      _ => SwapyPoses.onboardingStyle,
     };
     return ClipRect(
       child: Stack(
@@ -287,10 +289,14 @@ class _OnboardingHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    SvgPicture.asset(
-                      'assets/images/auth/$artwork.svg',
+                    SwapyMotion(
+                      key: ValueKey(step),
+                      pose: artwork,
                       width: 110,
                       height: 120,
+                      style: step == 2
+                          ? SwapyMotionStyle.drive
+                          : SwapyMotionStyle.float,
                     ),
                   ],
                 ),
