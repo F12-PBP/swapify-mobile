@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:swapify_mobile/features/transactions/models/transaction.dart';
+import 'package:swapify_mobile/features/transactions/services/transaction_service.dart';
+import 'package:swapify_mobile/features/transactions/screens/transaction_update_sheet.dart';
 
 /// Lightweight summary of a clothing item in the swap request.
 class SwapPieceItem {
@@ -14,7 +16,7 @@ class SwapPieceItem {
   final String? imageUrl;
 }
 
-class TransactionDetailScreen extends StatelessWidget {
+class TransactionDetailScreen extends StatefulWidget {
   const TransactionDetailScreen({
     super.key,
     required this.transaction,
@@ -22,14 +24,13 @@ class TransactionDetailScreen extends StatelessWidget {
     required this.requesterName,
     required this.ownerName,
     required this.isRequester,
+    required this.token,
+    this.service,
     this.offeredClothing,
     this.requestedClothing,
     this.hasReviewed = false,
     this.isSubmitting = false,
     this.onPieceTap,
-    this.onUpdateInfo,
-    this.onToggleReady,
-    this.onToggleValidateResi,
     this.onConfirmReceived,
     this.onWriteReview,
   });
@@ -39,18 +40,23 @@ class TransactionDetailScreen extends StatelessWidget {
   final String requesterName;
   final String ownerName;
   final bool isRequester;
+  final String token;
+  final TransactionService? service;
   final SwapPieceItem? offeredClothing;
   final SwapPieceItem? requestedClothing;
   final bool hasReviewed;
   final bool isSubmitting;
 
   final ValueChanged<SwapPieceItem>? onPieceTap;
-  final VoidCallback? onUpdateInfo;
-  final VoidCallback? onToggleReady;
-  final VoidCallback? onToggleValidateResi;
   final VoidCallback? onConfirmReceived;
   final VoidCallback? onWriteReview;
 
+  @override
+  State<TransactionDetailScreen> createState() =>
+      _TransactionDetailScreenState();
+}
+
+class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
   // Design palette tokens
   static const _maroon = Color(0xFF6B141A);
   static const _blushSurface = Color(0xFFFCF6F6);
@@ -68,6 +74,124 @@ class TransactionDetailScreen extends StatelessWidget {
   static const _textPrimary = Color(0xFF1C1919);
   static const _textMuted = Color(0xFF8E8888);
   static const _borderSubtle = Color(0xFFECE8E8);
+
+  late Transaction _transaction;
+  late final TransactionService _service;
+
+  @override
+  void initState() {
+    super.initState();
+    _transaction = widget.transaction;
+    _service = widget.service ?? TransactionService();
+  }
+
+  @override
+  void didUpdateWidget(covariant TransactionDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.transaction != widget.transaction) {
+      _transaction = widget.transaction;
+    }
+  }
+
+  Future<void> _handleUpdateInfo() async {
+    final saved = await showUpdateTransactionBottomSheet(
+      context,
+      transaction: _transaction,
+      isRequester: widget.isRequester,
+      service: _service,
+      token: widget.token,
+    );
+
+    if (saved != null && mounted) {
+      setState(() => _transaction = saved);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Swap information updated.')),
+      );
+    }
+  }
+  bool _isActionSubmitting = false;
+
+  bool get _isBusy => widget.isSubmitting || _isActionSubmitting;
+
+  Future<void> _handleToggleValidateResi() async {
+    final txId = _transaction.id;
+    if (txId == null || _isBusy) return;
+
+    final partnerResiValid = widget.isRequester
+        ? _transaction.ownerResiValid
+        : _transaction.requesterResiValid;
+
+    setState(() => _isActionSubmitting = true);
+
+    try {
+      final result = partnerResiValid
+          ? await _service.unvalidateResi(txId, token: widget.token)
+          : await _service.validateResi(txId, token: widget.token);
+
+      if (!mounted) return;
+      setState(() {
+        _transaction = result.transaction;
+        _isActionSubmitting = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.message)),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _isActionSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isActionSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Network error. Could not update tracking validation.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleToggleReady() async {
+    final txId = _transaction.id;
+    if (txId == null || _isBusy) return;
+
+    final myStarted = widget.isRequester
+        ? _transaction.requesterStarted
+        : _transaction.ownerStarted;
+
+    setState(() => _isActionSubmitting = true);
+
+    try {
+      final result = myStarted
+          ? await _service.cancelReadyTransaction(txId, token: widget.token)
+          : await _service.startTransaction(txId, token: widget.token);
+
+      if (!mounted) return;
+      setState(() {
+        _transaction = result.transaction;
+        _isActionSubmitting = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result.message)),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _isActionSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isActionSubmitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Network error. Could not update ready status.'),
+        ),
+      );
+    }
+  }
 
   String _formatWibDateTime(
     DateTime? dateTime, {
@@ -177,7 +301,7 @@ class TransactionDetailScreen extends StatelessWidget {
                       const SizedBox(height: 14),
                       _buildProgressStepper(),
                       const SizedBox(height: 24),
-                      if (transaction.method == TransactionMethod.meetup)
+                      if (_transaction.method == TransactionMethod.meetup)
                         _buildMeetupSection()
                       else
                         _buildDeliverySection(),
@@ -205,7 +329,7 @@ class TransactionDetailScreen extends StatelessWidget {
   }
 
   Widget _buildSummaryCard() {
-    final statusBadge = switch (transaction.status) {
+    final statusBadge = switch (_transaction.status) {
       TransactionStatus.waiting => (
           label: 'Waiting',
           bg: _amberBg,
@@ -265,7 +389,7 @@ class TransactionDetailScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      _shortSwapId(transaction.id),
+                      _shortSwapId(_transaction.id),
                       style: const TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
@@ -330,9 +454,9 @@ class TransactionDetailScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      transaction.createdAt != null
+                      _transaction.createdAt != null
                           ? _formatWibDateTime(
-                              transaction.createdAt,
+                              _transaction.createdAt,
                               includeZone: true,
                             )
                           : '-',
@@ -361,7 +485,7 @@ class TransactionDetailScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      _methodLabel(transaction.method),
+                      _methodLabel(_transaction.method),
                       style: const TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
@@ -381,22 +505,22 @@ class TransactionDetailScreen extends StatelessWidget {
 
   Widget _buildProgressStepper() {
     final bothStarted =
-        transaction.requesterStarted && transaction.ownerStarted;
-    final isInProgress = transaction.status == TransactionStatus.inProgress;
-    final isCompleted = transaction.status == TransactionStatus.completed;
+        _transaction.requesterStarted && _transaction.ownerStarted;
+    final isInProgress = _transaction.status == TransactionStatus.inProgress;
+    final isCompleted = _transaction.status == TransactionStatus.completed;
 
     final String step2Subtitle;
     if (bothStarted || isInProgress || isCompleted) {
       step2Subtitle = 'Both participants confirmed';
-    } else if (!transaction.requesterStarted && !transaction.ownerStarted) {
+    } else if (!_transaction.requesterStarted && !_transaction.ownerStarted) {
       step2Subtitle = 'Waiting for both participants';
-    } else if (!transaction.requesterStarted) {
-      step2Subtitle = 'Waiting for $requesterName';
+    } else if (!_transaction.requesterStarted) {
+      step2Subtitle = 'Waiting for ${widget.requesterName}';
     } else {
-      step2Subtitle = 'Waiting for $ownerName';
+      step2Subtitle = 'Waiting for ${widget.ownerName}';
     }
 
-    final step3Subtitle = transaction.method == TransactionMethod.meetup
+    final step3Subtitle = _transaction.method == TransactionMethod.meetup
         ? 'Meet & check the items'
         : 'Ship & receive the items';
 
@@ -404,8 +528,8 @@ class TransactionDetailScreen extends StatelessWidget {
       _StepData(
         number: 1,
         title: 'Swap accepted',
-        subtitle: transaction.createdAt != null
-            ? _formatWibDateTime(transaction.createdAt, includeYear: false)
+        subtitle: _transaction.createdAt != null
+            ? _formatWibDateTime(_transaction.createdAt, includeYear: false)
             : 'Accepted',
         state: _StepVisualState.completed,
       ),
@@ -430,7 +554,7 @@ class TransactionDetailScreen extends StatelessWidget {
       _StepData(
         number: 4,
         title: 'Completed',
-        subtitle: hasReviewed ? 'Review submitted' : 'Leave a review',
+        subtitle: widget.hasReviewed ? 'Review submitted' : 'Leave a review',
         state: isCompleted
             ? _StepVisualState.completed
             : _StepVisualState.upcoming,
@@ -449,8 +573,8 @@ class TransactionDetailScreen extends StatelessWidget {
   }
 
   Widget _buildMeetupSection() {
-    final hasDate = transaction.meetupDate != null;
-    final hasLocation = transaction.meetupLocation?.isNotEmpty ?? false;
+    final hasDate = _transaction.meetupDate != null;
+    final hasLocation = _transaction.meetupLocation?.isNotEmpty ?? false;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -478,7 +602,7 @@ class TransactionDetailScreen extends StatelessWidget {
                 title: 'Meetup date & time',
                 value: hasDate
                     ? _formatWibDateTime(
-                        transaction.meetupDate,
+                        _transaction.meetupDate,
                         includeZone: true,
                       )
                     : 'Not specified yet',
@@ -489,7 +613,7 @@ class TransactionDetailScreen extends StatelessWidget {
                 icon: Icons.location_on_outlined,
                 title: 'Meetup location',
                 value: hasLocation
-                    ? transaction.meetupLocation!
+                    ? _transaction.meetupLocation!
                     : 'Not specified yet',
                 isPlaceholder: !hasLocation,
               ),
@@ -514,26 +638,30 @@ class TransactionDetailScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _DeliveryInfoCard(
-          name: isRequester ? '$requesterName (you)' : requesterName,
-          isVerified: transaction.requesterResiValid,
-          courier: transaction.requesterCourier,
-          resi: transaction.requesterResi,
-          eta: transaction.requesterDeliveryEstimate != null
+          name: widget.isRequester
+              ? '${widget.requesterName} (you)'
+              : widget.requesterName,
+          isVerified: _transaction.requesterResiValid,
+          courier: _transaction.requesterCourier,
+          resi: _transaction.requesterResi,
+          eta: _transaction.requesterDeliveryEstimate != null
               ? _formatWibDateTime(
-                  transaction.requesterDeliveryEstimate,
+                  _transaction.requesterDeliveryEstimate,
                   includeZone: true,
                 )
               : null,
         ),
         const SizedBox(height: 10),
         _DeliveryInfoCard(
-          name: !isRequester ? '$ownerName (you)' : ownerName,
-          isVerified: transaction.ownerResiValid,
-          courier: transaction.ownerCourier,
-          resi: transaction.ownerResi,
-          eta: transaction.ownerDeliveryEstimate != null
+          name: !widget.isRequester
+              ? '${widget.ownerName} (you)'
+              : widget.ownerName,
+          isVerified: _transaction.ownerResiValid,
+          courier: _transaction.ownerCourier,
+          resi: _transaction.ownerResi,
+          eta: _transaction.ownerDeliveryEstimate != null
               ? _formatWibDateTime(
-                  transaction.ownerDeliveryEstimate,
+                  _transaction.ownerDeliveryEstimate,
                   includeZone: true,
                 )
               : null,
@@ -544,32 +672,37 @@ class TransactionDetailScreen extends StatelessWidget {
 
   Widget _buildConfirmationCards() {
     final bothStarted =
-        transaction.requesterStarted && transaction.ownerStarted;
+        _transaction.requesterStarted && _transaction.ownerStarted;
 
-    final requesterPositive =
-        bothStarted ? transaction.requesterReceived : transaction.requesterStarted;
+    final requesterPositive = bothStarted
+        ? _transaction.requesterReceived
+        : _transaction.requesterStarted;
     final requesterBadgeText = bothStarted
-        ? (transaction.requesterReceived ? 'Received' : 'Not confirmed')
-        : (transaction.requesterStarted ? 'Ready to start!' : 'Not confirmed');
+        ? (_transaction.requesterReceived ? 'Received' : 'Not confirmed')
+        : (_transaction.requesterStarted ? 'Ready to start!' : 'Not confirmed');
 
     final ownerPositive =
-        bothStarted ? transaction.ownerReceived : transaction.ownerStarted;
+        bothStarted ? _transaction.ownerReceived : _transaction.ownerStarted;
     final ownerBadgeText = bothStarted
-        ? (transaction.ownerReceived ? 'Received' : 'Not confirmed')
-        : (transaction.ownerStarted ? 'Ready to start!' : 'Not confirmed');
+        ? (_transaction.ownerReceived ? 'Received' : 'Not confirmed')
+        : (_transaction.ownerStarted ? 'Ready to start!' : 'Not confirmed');
 
     return Column(
       children: [
         _ParticipantConfirmationRow(
-          rawName: requesterName,
-          displayName: isRequester ? '$requesterName (you)' : requesterName,
+          rawName: widget.requesterName,
+          displayName: widget.isRequester
+              ? '${widget.requesterName} (you)'
+              : widget.requesterName,
           badgeText: requesterBadgeText,
           isPositive: requesterPositive,
         ),
         const SizedBox(height: 10),
         _ParticipantConfirmationRow(
-          rawName: ownerName,
-          displayName: !isRequester ? '$ownerName (you)' : ownerName,
+          rawName: widget.ownerName,
+          displayName: !widget.isRequester
+              ? '${widget.ownerName} (you)'
+              : widget.ownerName,
           badgeText: ownerBadgeText,
           isPositive: ownerPositive,
         ),
@@ -578,38 +711,38 @@ class TransactionDetailScreen extends StatelessWidget {
   }
 
   Widget _buildBottomBar(BuildContext context) {
-    final isAccepted = swapRequestStatus.toLowerCase() == 'accepted';
+    final isAccepted = widget.swapRequestStatus.toLowerCase() == 'accepted';
     final bottomInset = MediaQuery.of(context).padding.bottom;
 
     Widget content;
 
-    if (transaction.status == TransactionStatus.waiting && isAccepted) {
-      final isDelivery = transaction.method == TransactionMethod.delivery;
+    if (_transaction.status == TransactionStatus.waiting && isAccepted) {
+      final isDelivery = _transaction.method == TransactionMethod.delivery;
       final bothResiValid =
-          transaction.requesterResiValid && transaction.ownerResiValid;
-      final myStarted = isRequester
-          ? transaction.requesterStarted
-          : transaction.ownerStarted;
-      final partnerResiValid = isRequester
-          ? transaction.ownerResiValid
-          : transaction.requesterResiValid;
+          _transaction.requesterResiValid && _transaction.ownerResiValid;
+      final myStarted = widget.isRequester
+          ? _transaction.requesterStarted
+          : _transaction.ownerStarted;
+      final partnerResiValid = widget.isRequester
+          ? _transaction.ownerResiValid
+          : _transaction.requesterResiValid;
 
       late final String primaryLabel;
       late final VoidCallback? primaryAction;
 
       if (!isDelivery || bothResiValid) {
-        primaryLabel = myStarted ? 'Unready' : 'Start Exchange';
-        primaryAction = onToggleReady;
+        primaryLabel = myStarted ? 'Unready' : 'Ready to Exchange';
+        primaryAction = _handleToggleReady;
       } else {
-        primaryLabel = partnerResiValid ? 'Unvalidate' : 'Validate Resi';
-        primaryAction = onToggleValidateResi;
+        primaryLabel = partnerResiValid ? 'Unvalidate Resi' : 'Validate Resi';
+        primaryAction = _handleToggleValidateResi;
       }
 
       content = Row(
         children: [
           Expanded(
             child: OutlinedButton(
-              onPressed: isSubmitting ? null : onUpdateInfo,
+              onPressed: widget.isSubmitting ? null : _handleUpdateInfo,
               style: OutlinedButton.styleFrom(
                 foregroundColor: _maroon,
                 side: const BorderSide(color: _maroon, width: 1.3),
@@ -625,7 +758,7 @@ class TransactionDetailScreen extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: FilledButton(
-              onPressed: isSubmitting ? null : primaryAction,
+              onPressed: widget.isSubmitting ? null : primaryAction,
               style: FilledButton.styleFrom(
                 backgroundColor: _maroon,
                 foregroundColor: Colors.white,
@@ -643,10 +776,11 @@ class TransactionDetailScreen extends StatelessWidget {
           ),
         ],
       );
-    } else if (transaction.status == TransactionStatus.inProgress && isAccepted) {
-      final myReceived = isRequester
-          ? transaction.requesterReceived
-          : transaction.ownerReceived;
+    } else if (_transaction.status == TransactionStatus.inProgress &&
+        isAccepted) {
+      final myReceived = widget.isRequester
+          ? _transaction.requesterReceived
+          : _transaction.ownerReceived;
 
       if (myReceived) {
         content = const Text(
@@ -658,7 +792,7 @@ class TransactionDetailScreen extends StatelessWidget {
         content = SizedBox(
           width: double.infinity,
           child: FilledButton(
-            onPressed: isSubmitting ? null : onConfirmReceived,
+            onPressed: widget.isSubmitting ? null : widget.onConfirmReceived,
             style: FilledButton.styleFrom(
               backgroundColor: _maroon,
               foregroundColor: Colors.white,
@@ -672,8 +806,8 @@ class TransactionDetailScreen extends StatelessWidget {
           ),
         );
       }
-    } else if (transaction.status == TransactionStatus.completed) {
-      if (hasReviewed) {
+    } else if (_transaction.status == TransactionStatus.completed) {
+      if (widget.hasReviewed) {
         content = const Text(
           'Review submitted. Thank you for sharing your experience.',
           textAlign: TextAlign.center,
@@ -683,7 +817,7 @@ class TransactionDetailScreen extends StatelessWidget {
         content = SizedBox(
           width: double.infinity,
           child: FilledButton(
-            onPressed: isSubmitting ? null : onWriteReview,
+            onPressed: widget.isSubmitting ? null : widget.onWriteReview,
             style: FilledButton.styleFrom(
               backgroundColor: _maroon,
               foregroundColor: Colors.white,
@@ -761,11 +895,11 @@ class _ProgressStepTile extends StatelessWidget {
     final Widget circleChild;
 
     if (isCompleted) {
-      circleBg = TransactionDetailScreen._emerald;
+      circleBg = _TransactionDetailScreenState._emerald;
       circleBorder = null;
       circleChild = const Icon(Icons.check, size: 15, color: Colors.white);
     } else if (isActive) {
-      circleBg = TransactionDetailScreen._maroon;
+      circleBg = _TransactionDetailScreenState._maroon;
       circleBorder = null;
       circleChild = Text(
         '${data.number}',
@@ -781,7 +915,7 @@ class _ProgressStepTile extends StatelessWidget {
       circleChild = Text(
         '${data.number}',
         style: const TextStyle(
-          color: TransactionDetailScreen._textMuted,
+          color: _TransactionDetailScreenState._textMuted,
           fontSize: 12.5,
           fontWeight: FontWeight.w600,
         ),
@@ -789,11 +923,11 @@ class _ProgressStepTile extends StatelessWidget {
     }
 
     final titleColor = (isCompleted || isActive)
-        ? TransactionDetailScreen._textPrimary
-        : TransactionDetailScreen._textMuted;
+        ? _TransactionDetailScreenState._textPrimary
+        : _TransactionDetailScreenState._textMuted;
 
     final lineColor = isCompleted
-        ? TransactionDetailScreen._emerald
+        ? _TransactionDetailScreenState._emerald
         : const Color(0xFFE5E0E0);
 
     return Row(
@@ -843,7 +977,7 @@ class _ProgressStepTile extends StatelessWidget {
                   data.subtitle,
                   style: const TextStyle(
                     fontSize: 12,
-                    color: TransactionDetailScreen._textMuted,
+                    color: _TransactionDetailScreenState._textMuted,
                   ),
                 ),
               ],
@@ -882,7 +1016,7 @@ class _InfoIconRow extends StatelessWidget {
           child: Icon(
             icon,
             size: 19,
-            color: TransactionDetailScreen._oliveInk,
+            color: _TransactionDetailScreenState._oliveInk,
           ),
         ),
         const SizedBox(width: 14),
@@ -895,7 +1029,7 @@ class _InfoIconRow extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: TransactionDetailScreen._oliveInk,
+                  color: _TransactionDetailScreenState._oliveInk,
                 ),
               ),
               const SizedBox(height: 2),
@@ -904,8 +1038,8 @@ class _InfoIconRow extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12.5,
                   color: isPlaceholder
-                      ? TransactionDetailScreen._textMuted
-                      : TransactionDetailScreen._textPrimary,
+                      ? _TransactionDetailScreenState._textMuted
+                      : _TransactionDetailScreenState._textPrimary,
                   fontWeight:
                       isPlaceholder ? FontWeight.normal : FontWeight.w500,
                 ),
@@ -939,7 +1073,7 @@ class _DeliveryInfoCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: TransactionDetailScreen._beigeSurface,
+        color: _TransactionDetailScreenState._beigeSurface,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -953,7 +1087,7 @@ class _DeliveryInfoCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: TransactionDetailScreen._textPrimary,
+                    color: _TransactionDetailScreenState._textPrimary,
                   ),
                 ),
               ),
@@ -964,8 +1098,8 @@ class _DeliveryInfoCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: isVerified
-                      ? TransactionDetailScreen._emeraldBg
-                      : TransactionDetailScreen._amberBg,
+                      ? _TransactionDetailScreenState._emeraldBg
+                      : _TransactionDetailScreenState._amberBg,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
@@ -974,8 +1108,8 @@ class _DeliveryInfoCard extends StatelessWidget {
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
                     color: isVerified
-                        ? TransactionDetailScreen._emerald
-                        : TransactionDetailScreen._amberText,
+                        ? _TransactionDetailScreenState._emerald
+                        : _TransactionDetailScreenState._amberText,
                   ),
                 ),
               ),
@@ -1034,7 +1168,7 @@ class _ParticipantConfirmationRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: TransactionDetailScreen._borderSubtle),
+        border: Border.all(color: _TransactionDetailScreenState._borderSubtle),
       ),
       child: Row(
         children: [
@@ -1043,7 +1177,7 @@ class _ParticipantConfirmationRow extends StatelessWidget {
             height: 36,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
-              color: TransactionDetailScreen._avatarBg,
+              color: _TransactionDetailScreenState._avatarBg,
               shape: BoxShape.circle,
             ),
             child: Text(
@@ -1051,7 +1185,7 @@ class _ParticipantConfirmationRow extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: TransactionDetailScreen._maroon,
+                color: _TransactionDetailScreenState._maroon,
               ),
             ),
           ),
@@ -1062,7 +1196,7 @@ class _ParticipantConfirmationRow extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: TransactionDetailScreen._textPrimary,
+                color: _TransactionDetailScreenState._textPrimary,
               ),
             ),
           ),
@@ -1070,8 +1204,8 @@ class _ParticipantConfirmationRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
               color: isPositive
-                  ? TransactionDetailScreen._emeraldBg
-                  : TransactionDetailScreen._crimsonBg,
+                  ? _TransactionDetailScreenState._emeraldBg
+                  : _TransactionDetailScreenState._crimsonBg,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
@@ -1080,8 +1214,8 @@ class _ParticipantConfirmationRow extends StatelessWidget {
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: isPositive
-                    ? TransactionDetailScreen._emerald
-                    : TransactionDetailScreen._crimson,
+                    ? _TransactionDetailScreenState._emerald
+                    : _TransactionDetailScreenState._crimson,
               ),
             ),
           ),
