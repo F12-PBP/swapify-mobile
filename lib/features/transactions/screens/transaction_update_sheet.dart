@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:swapify_mobile/features/transactions/models/transaction.dart';
+import 'package:swapify_mobile/features/transactions/services/transaction_service.dart';
 
 /// Opens the bottom sheet for updating swap method and meetup/delivery details.
 /// Returns the updated [Transaction] when saved, or `null` if dismissed.
@@ -8,6 +9,8 @@ Future<Transaction?> showUpdateTransactionBottomSheet(
   BuildContext context, {
   required Transaction transaction,
   required bool isRequester,
+  required TransactionService service,
+  required String token,
 }) {
   return showModalBottomSheet<Transaction>(
     context: context,
@@ -17,6 +20,8 @@ Future<Transaction?> showUpdateTransactionBottomSheet(
     builder: (sheetContext) => _UpdateTransactionBottomSheet(
       transaction: transaction,
       isRequester: isRequester,
+      service: service,
+      token: token,
     ),
   );
 }
@@ -25,10 +30,14 @@ class _UpdateTransactionBottomSheet extends StatefulWidget {
   const _UpdateTransactionBottomSheet({
     required this.transaction,
     required this.isRequester,
+    required this.service,
+    required this.token,
   });
 
   final Transaction transaction;
   final bool isRequester;
+  final TransactionService service;
+  final String token;
 
   @override
   State<_UpdateTransactionBottomSheet> createState() =>
@@ -157,26 +166,26 @@ class _UpdateTransactionBottomSheetState
     onSelected(combined);
   }
 
-  void _handleSave() {
+  bool _isSaving = false;
+
+  Future<void> _handleSave() async {
+    if (_isSaving) return;
+
     setState(() {
       _bannerError = null;
       _fieldErrors.clear();
     });
 
     if (_selectedMethod == TransactionMethod.delivery) {
-      final courier = _courierController.text.trim();
-      final resi = _resiController.text.trim();
-
-      if (courier.isEmpty) {
+      if (_courierController.text.trim().isEmpty) {
         _fieldErrors['courier'] = 'Courier name is required for delivery.';
       }
-      if (resi.isEmpty) {
+      if (_resiController.text.trim().isEmpty) {
         _fieldErrors['resi'] = 'Tracking number is required for delivery.';
       }
       if (_deliveryEstimate == null) {
         _fieldErrors['eta'] = 'Delivery estimate is required.';
       }
-
       if (_fieldErrors.isNotEmpty) {
         setState(() {
           _bannerError = 'Tracking number, courier, and estimated arrival are required for delivery.';
@@ -184,15 +193,12 @@ class _UpdateTransactionBottomSheetState
         return;
       }
     } else {
-      final location = _meetupLocationController.text.trim();
-
       if (_meetupDate == null) {
         _fieldErrors['meetupDate'] = 'Meetup date & time is required.';
       }
-      if (location.isEmpty) {
+      if (_meetupLocationController.text.trim().isEmpty) {
         _fieldErrors['meetupLocation'] = 'Meetup location is required.';
       }
-
       if (_fieldErrors.isNotEmpty) {
         setState(() {});
         return;
@@ -202,7 +208,7 @@ class _UpdateTransactionBottomSheetState
     final tx = widget.transaction;
     final isMeetup = _selectedMethod == TransactionMethod.meetup;
 
-    final updated = Transaction(
+    final draft = Transaction(
       id: tx.id,
       swapRequest: tx.swapRequest,
       method: _selectedMethod,
@@ -256,7 +262,32 @@ class _UpdateTransactionBottomSheetState
       ownerStarted: tx.ownerStarted,
     );
 
-    Navigator.of(context).pop(updated);
+    // 3. Send PATCH request to Django
+    setState(() => _isSaving = true);
+
+    try {
+      final saved = await widget.service.updateTransaction(
+        tx.id!,
+        transaction: draft,
+        isRequester: widget.isRequester,
+        token: widget.token,
+      );
+
+      if (!mounted) return;
+      Navigator.of(context).pop(saved);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _bannerError = e.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _bannerError = 'Network error. Please try again.';
+      });
+    }
   }
 
   @override
@@ -497,7 +528,9 @@ class _UpdateTransactionBottomSheetState
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: _isSaving
+                          ? null
+                          : () => Navigator.of(context).pop(),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: _maroon,
                         side: const BorderSide(color: _maroon, width: 1.3),
@@ -516,20 +549,29 @@ class _UpdateTransactionBottomSheetState
                   const SizedBox(width: 12),
                   Expanded(
                     child: FilledButton(
-                      onPressed: _handleSave,
+                      onPressed: _isSaving ? null : _handleSave,
                       style: FilledButton.styleFrom(
                         backgroundColor: _maroon,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: const StadiumBorder(),
                       ),
-                      child: const Text(
-                        'Save Changes',
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      child: _isSaving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Save Changes',
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                     ),
                   ),
                 ],

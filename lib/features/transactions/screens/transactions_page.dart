@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-// Adjust these import paths to match where you placed your model and screen
 import 'package:swapify_mobile/features/transactions/models/transaction.dart';
 import 'package:swapify_mobile/features/transactions/screens/transaction_detail.dart';
-import 'package:swapify_mobile/features/transactions/screens/transaction_update_sheet.dart';
+import 'package:swapify_mobile/features/transactions/services/transaction_service.dart';
 
 class TransactionsPage extends StatelessWidget {
   const TransactionsPage({super.key});
@@ -12,20 +11,10 @@ class TransactionsPage extends StatelessWidget {
     final now = DateTime.now();
 
     final dummyTransaction = Transaction(
-      id: '8f14e45f-ea3c-4a1b-9c2d-7e8f9a0b1c2d',
+      id: '4af8c760-fc64-4a1b-9c2d-7e8f9a0b1c2d',
       swapRequest: '3b241101-e2bb-4255-8caf-4136c566a962',
       method: TransactionMethod.meetup,
       status: TransactionStatus.waiting,
-      meetupLocation: "Dummy Park",
-      meetupDate: now.add(const Duration(days: 3)),
-      requesterCourier: 'JNE Regular',
-      requesterResi: 'JP1234567890',
-      requesterDeliveryEstimate: now.add(const Duration(days: 2)),
-      requesterResiValid: true,
-      ownerCourier: 'J&T Express',
-      ownerResi: 'JT9876543210',
-      ownerDeliveryEstimate: now.add(const Duration(days: 3)),
-      ownerResiValid: false,
       createdAt: now.subtract(const Duration(hours: 5)),
     );
 
@@ -39,34 +28,12 @@ class TransactionsPage extends StatelessWidget {
         builder: (screenContext) => TransactionDetailScreen(
           transaction: dummyTransaction,
           swapRequestStatus: 'accepted',
-          requesterName: 'Dummy Requester',
-          ownerName: 'Dummy Owner',
-          offeredClothing: const SwapPieceItem(
-            id: 'piece-1',
-            name: 'Dummy Piece 1',
-          ),
-          requestedClothing: const SwapPieceItem(
-            id: 'piece-2',
-            name: 'Dummy Piece 2',
-          ),
-          isRequester: true,
-          onPieceTap: (piece) =>
-              showMockAction(screenContext, 'Open ${piece.name}'),
-          onUpdateInfo: () async {
-            final updated = await showUpdateTransactionBottomSheet(
-              screenContext,
-              transaction: dummyTransaction,
-              isRequester: true,
-            );
-            if (updated != null) {
-              // Update local state (for dummy preview) or send updated.toJson() via PATCH
-            }
-          },
-          onToggleReady: () => showMockAction(screenContext, 'Toggle Ready'),
-          onToggleValidateResi: () =>
-              showMockAction(screenContext, 'Validate Partner Resi'),
-          onConfirmReceived: () =>
-              showMockAction(screenContext, 'Confirm Clothes Received'),
+          requesterName: 'dummyRequester',
+          ownerName: 'dummyOwner',
+          isRequester: false,
+          token: 'dummy-token',
+          // Remove `service` below to hit your real Django API
+          service: _DummyTransactionService(),
           onWriteReview: () => showMockAction(screenContext, 'Write a Review'),
         ),
       ),
@@ -113,6 +80,145 @@ class TransactionsPage extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _DummyTransactionService extends TransactionService {
+  Transaction? _latest;
+
+  @override
+  Future<Transaction> updateTransaction(
+    String transactionId, {
+    required Transaction transaction,
+    required bool isRequester,
+    required String token,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    _latest = transaction;
+    return transaction;
+  }
+
+  @override
+  Future<TransactionActionResult> validateResi(
+    String transactionId, {
+    required String token,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final current = _latest ?? _fallbackTx(transactionId);
+    _latest = _copyWithResiValid(current, requesterValid: true);
+    return (
+      message: "You have validated the other's resi.",
+      transaction: _latest!,
+    );
+  }
+
+  @override
+  Future<TransactionActionResult> unvalidateResi(
+    String transactionId, {
+    required String token,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final current = _latest ?? _fallbackTx(transactionId);
+    _latest = _copyWithResiValid(current, requesterValid: false);
+    return (
+      message: "You have unvalidated the other's resi.",
+      transaction: _latest!,
+    );
+  }
+
+  @override
+  Future<TransactionActionResult> startTransaction(
+    String transactionId, {
+    required String token,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final current = _latest ?? _fallbackTx(transactionId);
+    _latest = _copyWithStarted(current, ownerStarted: true);
+    return (
+      message: 'You are ready. Waiting for the other party to be ready.',
+      transaction: _latest!,
+    );
+  }
+
+  @override
+  Future<TransactionActionResult> cancelReadyTransaction(
+    String transactionId, {
+    required String token,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final current = _latest ?? _fallbackTx(transactionId);
+    _latest = _copyWithStarted(current, ownerStarted: false);
+    return (
+      message: 'You have unreadied yourself. You can now change the details.',
+      transaction: _latest!,
+    );
+  }
+
+  Transaction _fallbackTx(String id) => Transaction(
+    id: id,
+    swapRequest: '3b241101-e2bb-4255-8caf-4136c566a962',
+    method: TransactionMethod.delivery,
+    status: TransactionStatus.waiting,
+  );
+
+  Transaction _copyWithResiValid(
+    Transaction tx, {
+    required bool requesterValid,
+  }) => Transaction(
+    id: tx.id,
+    swapRequest: tx.swapRequest,
+    method: tx.method,
+    status: tx.status,
+    requesterCourier: tx.requesterCourier,
+    requesterResi: tx.requesterResi,
+    requesterDeliveryEstimate: tx.requesterDeliveryEstimate,
+    requesterResiValid: requesterValid,
+    requesterReceived: tx.requesterReceived,
+    requesterReceivedAt: tx.requesterReceivedAt,
+    ownerCourier: tx.ownerCourier,
+    ownerResi: tx.ownerResi,
+    ownerDeliveryEstimate: tx.ownerDeliveryEstimate,
+    ownerResiValid: tx.ownerResiValid,
+    ownerReceived: tx.ownerReceived,
+    ownerReceivedAt: tx.ownerReceivedAt,
+    meetupDate: tx.meetupDate,
+    meetupLocation: tx.meetupLocation,
+    createdAt: tx.createdAt,
+    completedAt: tx.completedAt,
+    reportedAt: tx.reportedAt,
+    requesterStarted: tx.requesterStarted,
+    ownerStarted: tx.ownerStarted,
+  );
+
+  Transaction _copyWithStarted(Transaction tx, {required bool ownerStarted}) {
+    final bothReady = tx.requesterStarted && ownerStarted;
+    return Transaction(
+      id: tx.id,
+      swapRequest: tx.swapRequest,
+      method: tx.method,
+      status: bothReady
+          ? TransactionStatus.inProgress
+          : TransactionStatus.waiting,
+      requesterCourier: tx.requesterCourier,
+      requesterResi: tx.requesterResi,
+      requesterDeliveryEstimate: tx.requesterDeliveryEstimate,
+      requesterResiValid: tx.requesterResiValid,
+      requesterReceived: tx.requesterReceived,
+      requesterReceivedAt: tx.requesterReceivedAt,
+      ownerCourier: tx.ownerCourier,
+      ownerResi: tx.ownerResi,
+      ownerDeliveryEstimate: tx.ownerDeliveryEstimate,
+      ownerResiValid: tx.ownerResiValid,
+      ownerReceived: tx.ownerReceived,
+      ownerReceivedAt: tx.ownerReceivedAt,
+      meetupDate: tx.meetupDate,
+      meetupLocation: tx.meetupLocation,
+      createdAt: tx.createdAt,
+      completedAt: tx.completedAt,
+      reportedAt: tx.reportedAt,
+      requesterStarted: tx.requesterStarted,
+      ownerStarted: ownerStarted,
     );
   }
 }
