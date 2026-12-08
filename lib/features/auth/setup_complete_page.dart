@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../core/widgets/swapy/swapy_celebration.dart';
 import 'auth_widgets.dart';
 
 class SetupCompletePage extends StatelessWidget {
@@ -33,14 +33,14 @@ class SetupCompletePage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
+                        const Expanded(
                           child: Center(
                             child: MascotBackdrop(
                               complete: true,
-                              child: SvgPicture.asset(
-                                'assets/images/auth/complete.svg',
-                                width: 270,
-                                height: 280,
+                              child: SwapyCelebration(
+                                width: 290,
+                                showBackdrop: false,
+                                onDark: true,
                               ),
                             ),
                           ),
