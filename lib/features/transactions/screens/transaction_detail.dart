@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
 import 'package:swapify_mobile/core/theme/app_theme.dart'; // Adjust filename if needed
 import 'package:swapify_mobile/features/transactions/models/transaction.dart';
 import 'package:swapify_mobile/features/transactions/screens/transaction_update_sheet.dart';
@@ -616,32 +618,49 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
         const SizedBox(height: 12),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: SwapifyColors.background,
             borderRadius: BorderRadius.circular(18),
           ),
-          child: Column(
+          child: Stack(
             children: [
-              _InfoIconRow(
-                icon: Icons.calendar_today_outlined,
-                title: 'Meetup date & time',
-                value: hasDate
-                    ? _formatWibDateTime(
-                        transaction.meetupDate,
-                        includeZone: true,
-                      )
-                    : 'Not specified yet',
-                isPlaceholder: !hasDate,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 112, 16),
+                child: Column(
+                  children: [
+                    _InfoIconRow(
+                      icon: Icons.calendar_today_outlined,
+                      title: 'Meetup date & time',
+                      value: hasDate
+                          ? _formatWibDateTime(
+                              transaction.meetupDate,
+                              includeZone: true,
+                            )
+                          : 'Not specified yet',
+                      isPlaceholder: !hasDate,
+                    ),
+                    const SizedBox(height: 16),
+                    _InfoIconRow(
+                      icon: Icons.location_on_outlined,
+                      title: 'Meetup location',
+                      value: hasLocation
+                          ? transaction.meetupLocation!
+                          : 'Not specified yet',
+                      isPlaceholder: !hasLocation,
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 16),
-              _InfoIconRow(
-                icon: Icons.location_on_outlined,
-                title: 'Meetup location',
-                value: hasLocation
-                    ? transaction.meetupLocation!
-                    : 'Not specified yet',
-                isPlaceholder: !hasLocation,
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: IgnorePointer(
+                  child: SvgPicture.asset(
+                    'assets/images/transaction/mascot_riding.svg',
+                    width: 104,
+                  ),
+                ),
               ),
             ],
           ),
@@ -676,6 +695,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                   includeZone: true,
                 )
               : null,
+          showMascot: false,
         ),
         const SizedBox(height: 10),
         _DeliveryInfoCard(
@@ -689,6 +709,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                   includeZone: true,
                 )
               : null,
+          showMascot: true,
         ),
       ],
     );
@@ -1080,6 +1101,7 @@ class _DeliveryInfoCard extends StatelessWidget {
     this.courier,
     this.resi,
     this.eta,
+    this.showMascot = false,
   });
 
   final String name;
@@ -1087,72 +1109,101 @@ class _DeliveryInfoCard extends StatelessWidget {
   final String? courier;
   final String? resi;
   final String? eta;
+  final bool showMascot;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: SwapifyColors.background,
         borderRadius: BorderRadius.circular(18),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: SwapifyColors.text,
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        name,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: SwapifyColors.text,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isVerified
+                            ? _TransactionDetailScreenState._emeraldBg
+                            : _TransactionDetailScreenState._amberBg,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        isVerified ? 'Verified' : 'Pending',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: isVerified
+                              ? _TransactionDetailScreenState._emerald
+                              : _TransactionDetailScreenState._amberText,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: EdgeInsets.only(right: showMascot ? 96 : 0),
+                  child: Column(
+                    children: [
+                      _InfoIconRow(
+                        icon: Icons.local_shipping_outlined,
+                        title: 'Courier & tracking',
+                        value:
+                            (courier?.isNotEmpty ?? false) ||
+                                (resi?.isNotEmpty ?? false)
+                            ? '${courier ?? '-'} • ${resi ?? '-'}'
+                            : 'Not provided yet',
+                        isPlaceholder:
+                            !(courier?.isNotEmpty ?? false) &&
+                            !(resi?.isNotEmpty ?? false),
+                      ),
+                      const SizedBox(height: 12),
+                      _InfoIconRow(
+                        icon: Icons.schedule_outlined,
+                        title: 'Estimated arrival',
+                        value: eta ?? 'Not provided yet',
+                        isPlaceholder: eta == null,
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: isVerified
-                      ? _TransactionDetailScreenState._emeraldBg
-                      : _TransactionDetailScreenState._amberBg,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  isVerified ? 'Verified' : 'Pending',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: isVerified
-                        ? _TransactionDetailScreenState._emerald
-                        : _TransactionDetailScreenState._amberText,
-                  ),
+              ],
+            ),
+          ),
+          if (showMascot)
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: IgnorePointer(
+                child: SvgPicture.asset(
+                  'assets/images/transaction/mascot_riding.svg',
+                  width: 104,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _InfoIconRow(
-            icon: Icons.local_shipping_outlined,
-            title: 'Courier & tracking',
-            value: (courier?.isNotEmpty ?? false) || (resi?.isNotEmpty ?? false)
-                ? '${courier ?? '-'} • ${resi ?? '-'}'
-                : 'Not provided yet',
-            isPlaceholder:
-                !(courier?.isNotEmpty ?? false) && !(resi?.isNotEmpty ?? false),
-          ),
-          const SizedBox(height: 12),
-          _InfoIconRow(
-            icon: Icons.schedule_outlined,
-            title: 'Estimated arrival',
-            value: eta ?? 'Not provided yet',
-            isPlaceholder: eta == null,
-          ),
+            ),
         ],
       ),
     );
