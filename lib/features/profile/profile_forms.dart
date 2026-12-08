@@ -7,6 +7,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../auth/auth_widgets.dart';
+import '../../core/motion/app_motion.dart';
+import '../../core/widgets/app_snackbar.dart';
 
 import '../auth/auth_page.dart';
 import '../auth/session_controller.dart';
@@ -20,7 +22,31 @@ class OnboardingPage extends StatefulWidget {
 }
 
 class _OnboardingPageState extends State<OnboardingPage> {
+  final _pages = PageController();
   int step = 1;
+  bool busy = false;
+
+  void changeStep(int next) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => step = next);
+    final duration = AppMotion.duration(context, AppMotion.transition);
+    if (duration == Duration.zero) {
+      _pages.jumpToPage(next - 1);
+    } else {
+      _pages.animateToPage(
+        next - 1,
+        duration: duration,
+        curve: AppMotion.curve,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.white,
@@ -28,21 +54,146 @@ class _OnboardingPageState extends State<OnboardingPage> {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 430),
-          child: ProfileForm(
-            session: widget.session,
-            mode: step == 1
-                ? FormMode.details
-                : step == 2
-                ? FormMode.location
-                : FormMode.preferences,
-            onboardingStep: step,
-            onBack: step > 1 ? () => setState(() => step--) : null,
-            onSaved: () {
-              if (step < 3) setState(() => step++);
-            },
+          child: Column(
+            children: [
+              _OnboardingHeader(
+                session: widget.session,
+                step: step,
+                busy: busy,
+                onBack: step > 1 ? () => changeStep(step - 1) : null,
+              ),
+              Expanded(
+                child: PageView(
+                  controller: _pages,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [
+                    for (var index = 1; index <= 3; index++)
+                      ProfileForm(
+                        session: widget.session,
+                        mode: FormMode.values[index - 1],
+                        onboardingStep: index,
+                        showOnboardingHeader: false,
+                        onBusyChanged: (value) {
+                          if (mounted) setState(() => busy = value);
+                        },
+                        onBack: index > 1 ? () => changeStep(index - 1) : null,
+                        onSaved: () {
+                          if (index < 3 && step == index) changeStep(index + 1);
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
+    ),
+  );
+}
+
+class _OnboardingHeader extends StatelessWidget {
+  const _OnboardingHeader({
+    required this.session,
+    required this.step,
+    this.onBack,
+    this.busy = false,
+  });
+  final SessionController session;
+  final int step;
+  final VoidCallback? onBack;
+  final bool busy;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            if (onBack != null)
+              IconButton(
+                onPressed: busy ? null : onBack,
+                icon: const Icon(Icons.arrow_back),
+                style: IconButton.styleFrom(backgroundColor: fieldFill),
+              )
+            else
+              const SizedBox(height: 40),
+            const Spacer(),
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      try {
+                        await session.logout();
+                      } catch (e) {
+                        if (context.mounted) {
+                          showAppMessage(
+                            context,
+                            e.toString(),
+                            kind: AppMessageKind.error,
+                          );
+                        }
+                      }
+                    },
+              child: const Text(
+                'Sign out',
+                style: TextStyle(color: mutedText, fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              child: Text(
+                'Step $step of 3',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: darkRed,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Flexible(
+              child: Text(
+                switch (FormMode.values[step - 1]) {
+                  FormMode.details => 'A little about you',
+                  FormMode.location => 'Your neighbourhood',
+                  FormMode.preferences => 'Your kind of style',
+                },
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+                style: const TextStyle(color: Color(0xff988385), fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: List.generate(
+            3,
+            (i) => Expanded(
+              child: AnimatedContainer(
+                duration: AppMotion.duration(context, AppMotion.transition),
+                curve: AppMotion.curve,
+                height: 4,
+                margin: EdgeInsets.only(right: i == 2 ? 0 : 6),
+                decoration: BoxDecoration(
+                  color: i < step ? darkRed : const Color(0xffede8e8),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 20),
+      ],
     ),
   );
 }
@@ -58,6 +209,8 @@ class ProfileForm extends StatefulWidget {
     this.onSaved,
     this.onBack,
     this.pickImage,
+    this.showOnboardingHeader = true,
+    this.onBusyChanged,
   });
   final SessionController session;
   final FormMode mode;
@@ -65,11 +218,16 @@ class ProfileForm extends StatefulWidget {
   final VoidCallback? onSaved;
   final VoidCallback? onBack;
   final Future<XFile?> Function()? pickImage;
+  final bool showOnboardingHeader;
+  final ValueChanged<bool>? onBusyChanged;
   @override
   State<ProfileForm> createState() => _ProfileFormState();
 }
 
-class _ProfileFormState extends State<ProfileForm> {
+class _ProfileFormState extends State<ProfileForm>
+    with AutomaticKeepAliveClientMixin<ProfileForm> {
+  @override
+  bool get wantKeepAlive => widget.onboardingStep != null;
   final form = GlobalKey<FormState>();
   late TextEditingController name, bio, district, city, province;
   late Set<String> selected;
@@ -141,6 +299,7 @@ class _ProfileFormState extends State<ProfileForm> {
       setState(() => error = 'Please confirm how your location is shared.');
       return;
     }
+    widget.onBusyChanged?.call(true);
     setState(() {
       busy = true;
       error = null;
@@ -177,13 +336,21 @@ class _ProfileFormState extends State<ProfileForm> {
         if (widget.onSaved != null) {
           widget.onSaved!();
         } else {
+          showAppMessage(
+            context,
+            'Your profile has been updated.',
+            kind: AppMessageKind.success,
+          );
           Navigator.pop(context);
         }
       }
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() => busy = false);
+        widget.onBusyChanged?.call(false);
+      }
     }
   }
 
@@ -223,6 +390,7 @@ class _ProfileFormState extends State<ProfileForm> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final onboarding = widget.onboardingStep != null;
     final title = switch (widget.mode) {
       FormMode.details =>
@@ -258,98 +426,23 @@ class _ProfileFormState extends State<ProfileForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (onboarding) ...[
-                    Row(
-                      children: [
-                        if (widget.onBack != null)
-                          IconButton(
-                            onPressed: busy ? null : widget.onBack,
-                            icon: const Icon(Icons.arrow_back),
-                            style: IconButton.styleFrom(
-                              backgroundColor: fieldFill,
-                            ),
-                          )
-                        else
-                          const SizedBox(height: 40),
-                        const Spacer(),
-                        TextButton(
-                          onPressed: busy
-                              ? null
-                              : () async {
-                                  try {
-                                    await widget.session.logout();
-                                  } catch (e) {
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(content: Text(e.toString())),
-                                      );
-                                    }
-                                  }
-                                },
-                          child: const Text(
-                            'Sign out',
-                            style: TextStyle(color: mutedText, fontSize: 12),
-                          ),
-                        ),
-                      ],
+                  if (onboarding && widget.showOnboardingHeader)
+                    _OnboardingHeader(
+                      session: widget.session,
+                      step: widget.onboardingStep!,
+                      onBack: widget.onBack,
+                      busy: busy,
                     ),
-                    const SizedBox(height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            'Step ${widget.onboardingStep} of 3',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: darkRed,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        Flexible(
-                          child: Text(
-                            switch (widget.mode) {
-                              FormMode.details => 'A little about you',
-                              FormMode.location => 'Your neighbourhood',
-                              FormMode.preferences => 'Your kind of style',
-                            },
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.right,
-                            style: const TextStyle(
-                              color: Color(0xff988385),
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      ],
+                  AnimatedSwitcher(
+                    duration: AppMotion.duration(context, AppMotion.transition),
+                    switchInCurve: AppMotion.curve,
+                    switchOutCurve: Curves.easeIn,
+                    child: DesignHeading(
+                      key: ValueKey(widget.mode),
+                      title: title,
+                      subtitle: subtitle,
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: List.generate(
-                        3,
-                        (i) => Expanded(
-                          child: Container(
-                            height: 4,
-                            margin: EdgeInsets.only(right: i == 2 ? 0 : 6),
-                            decoration: BoxDecoration(
-                              color: i < widget.onboardingStep!
-                                  ? darkRed
-                                  : const Color(0xffede8e8),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
-                  DesignHeading(title: title, subtitle: subtitle),
+                  ),
                   const SizedBox(height: 20),
                   if (widget.mode == FormMode.details) ...[
                     if (onboarding) ...[
@@ -360,44 +453,64 @@ class _ProfileFormState extends State<ProfileForm> {
                             SizedBox(
                               width: 72,
                               height: 72,
-                              child: ClipOval(
-                                child: Builder(
-                                  builder: (context) {
-                                    final existingUrl =
-                                        widget.session.profile?.photoUrl;
-                                    Widget fallback() => ColoredBox(
-                                      color: const Color(0xffefeee6),
-                                      child: Center(
-                                        child: Text(
-                                          name.text.isEmpty
-                                              ? '?'
-                                              : name.text[0].toUpperCase(),
-                                          style: const TextStyle(
-                                            fontFamily: 'Fraunces',
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 24,
-                                            color: Color(0xff534d31),
+                              child: AnimatedSwitcher(
+                                duration: AppMotion.duration(
+                                  context,
+                                  AppMotion.transition,
+                                ),
+                                switchInCurve: AppMotion.curve,
+                                layoutBuilder:
+                                    (currentChild, previousChildren) => Stack(
+                                      fit: StackFit.expand,
+                                      children: [
+                                        ...previousChildren,
+                                        ?currentChild,
+                                      ],
+                                    ),
+                                child: ClipOval(
+                                  key: photoBytes == null
+                                      ? ValueKey(
+                                          widget.session.profile?.photoUrl,
+                                        )
+                                      : ObjectKey(photoBytes),
+                                  child: Builder(
+                                    builder: (context) {
+                                      final existingUrl =
+                                          widget.session.profile?.photoUrl;
+                                      Widget fallback() => ColoredBox(
+                                        color: const Color(0xffefeee6),
+                                        child: Center(
+                                          child: Text(
+                                            name.text.isEmpty
+                                                ? '?'
+                                                : name.text[0].toUpperCase(),
+                                            style: const TextStyle(
+                                              fontFamily: 'Fraunces',
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 24,
+                                              color: Color(0xff534d31),
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    );
-                                    if (photoBytes != null) {
-                                      return Image.memory(
-                                        photoBytes!,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, _, _) => fallback(),
                                       );
-                                    }
-                                    if (existingUrl != null &&
-                                        existingUrl.isNotEmpty) {
-                                      return Image.network(
-                                        existingUrl,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, _, _) => fallback(),
-                                      );
-                                    }
-                                    return fallback();
-                                  },
+                                      if (photoBytes != null) {
+                                        return Image.memory(
+                                          photoBytes!,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) => fallback(),
+                                        );
+                                      }
+                                      if (existingUrl != null &&
+                                          existingUrl.isNotEmpty) {
+                                        return Image.network(
+                                          existingUrl,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) => fallback(),
+                                        );
+                                      }
+                                      return fallback();
+                                    },
+                                  ),
                                 ),
                               ),
                             ),
@@ -591,75 +704,92 @@ class _ProfileFormState extends State<ProfileForm> {
                                   60) /
                               3 /
                               1.14,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(16),
-                            onTap: () => setState(() {
-                              if (active) {
-                                selected.remove(value);
-                              } else {
-                                selected.add(value);
-                              }
-                            }),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: active
-                                    ? const Color(0xfffbf4f5)
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: active
-                                      ? darkRed
-                                      : const Color(0xffede8e8),
-                                  width: active ? 1.5 : 1,
+                          child: Semantics(
+                            selected: active,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () => setState(() {
+                                if (active) {
+                                  selected.remove(value);
+                                } else {
+                                  selected.add(value);
+                                }
+                              }),
+                              child: AnimatedContainer(
+                                duration: AppMotion.duration(
+                                  context,
+                                  AppMotion.quick,
                                 ),
-                              ),
-                              child: Stack(
-                                children: [
-                                  Center(
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        SizedBox(
-                                          width: 28,
-                                          height: 28,
-                                          child: SvgPicture.asset(
-                                            '$assetPath$value.svg',
-                                            colorFilter: ColorFilter.mode(
-                                              active
+                                curve: AppMotion.curve,
+                                decoration: BoxDecoration(
+                                  color: active
+                                      ? const Color(0xfffbf4f5)
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: active
+                                        ? darkRed
+                                        : const Color(0xffede8e8),
+                                    width: active ? 1.5 : 1,
+                                  ),
+                                ),
+                                child: Stack(
+                                  children: [
+                                    Center(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          SizedBox(
+                                            width: 28,
+                                            height: 28,
+                                            child: SvgPicture.asset(
+                                              '$assetPath$value.svg',
+                                              colorFilter: ColorFilter.mode(
+                                                active
+                                                    ? darkRed
+                                                    : const Color(0xff514344),
+                                                BlendMode.srcIn,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            styleChoices[value]!,
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              color: active
                                                   ? darkRed
                                                   : const Color(0xff514344),
-                                              BlendMode.srcIn,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Positioned(
+                                      right: 8,
+                                      top: 8,
+                                      child: ExcludeSemantics(
+                                        child: AnimatedScale(
+                                          scale: active ? 1 : 0,
+                                          duration: AppMotion.duration(
+                                            context,
+                                            AppMotion.quick,
+                                          ),
+                                          curve: AppMotion.curve,
+                                          child: const CircleAvatar(
+                                            radius: 10,
+                                            backgroundColor: darkRed,
+                                            child: Icon(
+                                              Icons.check,
+                                              size: 14,
+                                              color: Colors.white,
                                             ),
                                           ),
                                         ),
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          styleChoices[value]!,
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            color: active
-                                                ? darkRed
-                                                : const Color(0xff514344),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  if (active)
-                                    const Positioned(
-                                      right: 8,
-                                      top: 8,
-                                      child: CircleAvatar(
-                                        radius: 10,
-                                        backgroundColor: darkRed,
-                                        child: Icon(
-                                          Icons.check,
-                                          size: 14,
-                                          color: Colors.white,
-                                        ),
                                       ),
                                     ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),

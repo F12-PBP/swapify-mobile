@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/motion/app_motion.dart';
 
 const assetPath = 'assets/images/onboarding/';
 const darkRed = SwapifyColors.primary;
@@ -10,39 +10,56 @@ const fieldFill = Color(0xfff5f3f3);
 
 class BrandLogo extends StatelessWidget {
   const BrandLogo({super.key});
+
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Transform.rotate(
-        angle: -0.314,
-        child: SizedBox(
-          width: 24,
-          height: 24,
-          child: SvgPicture.asset('${assetPath}logo.svg'),
+  Widget build(BuildContext context) => SizedBox(
+    height: 32,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 56.448,
+          height: 13.709,
+          child: ClipRect(
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                Positioned(
+                  left: -11.973,
+                  top: -36.987,
+                  width: 79.79,
+                  height: 87.68,
+                  child: Image.asset(
+                    '${assetPath}welcome_brand.png',
+                    fit: BoxFit.fill,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
-      const SizedBox(width: 6),
-      const Text(
-        'Swapify',
-        style: TextStyle(
-          fontFamily: 'Fraunces',
-          fontSize: 25.6,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -1.2,
-          color: darkRed,
+        const SizedBox(width: 4),
+        const Text(
+          'Swapify',
+          style: TextStyle(
+            fontFamily: 'Fraunces',
+            fontSize: 25.6,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -1.2,
+            color: darkRed,
+          ),
         ),
-      ),
-      const Text(
-        '.',
-        style: TextStyle(
-          fontFamily: 'Fraunces',
-          fontSize: 25.6,
-          fontWeight: FontWeight.w600,
-          color: SwapifyColors.secondary,
+        const Text(
+          '.',
+          style: TextStyle(
+            fontFamily: 'Fraunces',
+            fontSize: 25.6,
+            fontWeight: FontWeight.w600,
+            color: SwapifyColors.secondary,
+          ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 }
 
@@ -108,38 +125,46 @@ class DesignField extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 8),
-      TextFormField(
-        controller: controller,
-        validator: validator,
-        obscureText: obscureText,
-        maxLines: maxLines,
-        maxLength: maxLength,
-        onChanged: onChanged,
-        textCapitalization: textCapitalization,
-        style: const TextStyle(fontSize: 14, color: Color(0xff302627)),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: const TextStyle(color: Color(0xffaa989a), fontSize: 14),
-          filled: true,
-          fillColor: fieldFill,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 13,
+      AnimatedSize(
+        duration: AppMotion.duration(context, AppMotion.transition),
+        curve: AppMotion.curve,
+        alignment: Alignment.topCenter,
+        child: TextFormField(
+          controller: controller,
+          validator: validator,
+          obscureText: obscureText,
+          maxLines: maxLines,
+          maxLength: maxLength,
+          onChanged: onChanged,
+          textCapitalization: textCapitalization,
+          style: const TextStyle(fontSize: 14, color: Color(0xff302627)),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: const TextStyle(color: Color(0xffaa989a), fontSize: 14),
+            filled: true,
+            fillColor: fieldFill,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 13,
+            ),
+            suffixIcon: suffix,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(maxLines > 1 ? 20 : 28),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(maxLines > 1 ? 20 : 28),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(maxLines > 1 ? 20 : 28),
+              borderSide: const BorderSide(color: darkRed),
+            ),
+            counterStyle: const TextStyle(
+              color: Color(0xff988385),
+              fontSize: 10,
+            ),
           ),
-          suffixIcon: suffix,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(maxLines > 1 ? 20 : 28),
-            borderSide: BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(maxLines > 1 ? 20 : 28),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(maxLines > 1 ? 20 : 28),
-            borderSide: const BorderSide(color: darkRed),
-          ),
-          counterStyle: const TextStyle(color: Color(0xff988385), fontSize: 10),
         ),
       ),
     ],
@@ -157,27 +182,30 @@ class DesignButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool outline;
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 44,
-    width: double.infinity,
-    child: outline
-        ? OutlinedButton(
-            onPressed: onPressed,
-            style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
-            child: Text(label),
-          )
-        : FilledButton(
-            onPressed: onPressed,
-            style: FilledButton.styleFrom(
-              backgroundColor: darkRed,
-              foregroundColor: Colors.white,
-              padding: EdgeInsets.zero,
-              textStyle: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
+  Widget build(BuildContext context) => PressFeedback(
+    enabled: onPressed != null,
+    child: SizedBox(
+      height: 44,
+      width: double.infinity,
+      child: outline
+          ? OutlinedButton(
+              onPressed: onPressed,
+              style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
+              child: Text(label),
+            )
+          : FilledButton(
+              onPressed: onPressed,
+              style: FilledButton.styleFrom(
+                backgroundColor: darkRed,
+                foregroundColor: Colors.white,
+                padding: EdgeInsets.zero,
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
+              child: Text(label),
             ),
-            child: Text(label),
-          ),
+    ),
   );
 }

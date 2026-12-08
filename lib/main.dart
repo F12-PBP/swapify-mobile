@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/api/api_client.dart';
+import 'core/motion/app_motion.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/session_controller.dart';
 import 'features/auth/session_gate.dart';
@@ -22,10 +23,12 @@ class _SwapifyAppState extends State<SwapifyApp> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Swapify',
-    debugShowCheckedModeBanner: false,
-    theme: AppTheme.light,
-    home: SessionGate(session: session),
+  Widget build(BuildContext context) => MotionSettings(
+    child: MaterialApp(
+      title: 'Swapify',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      home: SessionGate(session: session),
+    ),
   );
 }

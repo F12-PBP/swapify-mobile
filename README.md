@@ -217,15 +217,16 @@ Website menggunakan Django views dan template untuk menampilkan halaman. Ketika 
 
 ### Autentikasi
 
-Fondasi API saat ini menggunakan **Django session**. Alur integrasi yang direncanakan untuk Flutter adalah:
+The mobile API uses Django REST Framework token authentication. Login and
+registration first obtain a CSRF cookie, then return a token. Android and iOS
+store that token using secure storage and send it in the `Authorization`
+header. Chrome uses a same-origin HttpOnly token cookie and includes a CSRF
+header on writes. The app checks `/profile/me/` when it starts.
 
-1. Flutter meminta CSRF cookie melalui `GET /api/v1/auth/csrf/`.
-2. Flutter mengirim kredensial ke endpoint login bersama cookie dan token CSRF.
-3. Setelah login berhasil, client menyimpan cookie session yang dikirim server.
-4. Pada request berikutnya, Flutter mengirim cookie session. Request yang mengubah data juga menyertakan token CSRF terbaru melalui header `X-CSRFToken`.
-5. Flutter membaca respons backend untuk menangani keberhasilan atau error.
-
-The Android and iOS client stores the session securely, sends the CSRF token on writes, and checks `/profile/me/` when the app starts. Login and registration may rotate the CSRF cookie; the client stores the latest value.
+The backend must have the token-auth changes deployed and its database
+migrations applied before this version of the app can sign in. Django website
+sessions remain supported. Logout revokes the user's token, including on other
+devices; tokens do not expire automatically.
 
 ## Daftar Endpoint API
 
@@ -239,8 +240,8 @@ The Android and iOS client stores the session securely, sends the CSRF token on 
   <tbody>
     <tr><td><code>GET</code></td><td><code>/api/v1/auth/csrf/</code></td><td>Mendapatkan CSRF cookie.</td></tr>
     <tr><td><code>POST</code></td><td><code>/api/v1/auth/register/</code></td><td>Mendaftarkan pengguna baru.</td></tr>
-    <tr><td><code>POST</code></td><td><code>/api/v1/auth/login/</code></td><td>Login dan membuat session pengguna.</td></tr>
-    <tr><td><code>POST</code></td><td><code>/api/v1/auth/logout/</code></td><td>Mengakhiri session pengguna.</td></tr>
+    <tr><td><code>POST</code></td><td><code>/api/v1/auth/login/</code></td><td>Login dan mendapatkan token pengguna.</td></tr>
+    <tr><td><code>POST</code></td><td><code>/api/v1/auth/logout/</code></td><td>Mencabut token dan mengakhiri session pengguna.</td></tr>
     <tr><td><code>GET</code></td><td><code>/api/v1/profile/me/</code></td><td>Melihat profil pengguna yang sedang login.</td></tr>
     <tr><td><code>PATCH</code></td><td><code>/api/v1/profile/me/</code></td><td>Mengubah informasi profil dan preferensi pengguna.</td></tr>
     <tr><td><code>POST</code></td><td><code>/api/v1/profile/me/photo/</code></td><td>Mengunggah foto profil.</td></tr>

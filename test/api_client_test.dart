@@ -69,59 +69,58 @@ void main() {
     },
   );
 
+  test('restores token and sends it without a session cookie', () async {
+    final storage = MemoryStorage();
+    final client = MockClient((request) async {
+      expect(request.headers['authorization'], 'Token secret-token');
+      expect(request.headers['cookie'], isNull);
+      return http.Response(jsonEncode({'display_name': 'Alex'}), 200);
+    });
+    final first = ApiClient(
+      client: client,
+      storage: storage,
+      baseUrl: 'https://example.test',
+    );
+    await first.saveToken('secret-token');
+    final second = ApiClient(
+      client: client,
+      storage: storage,
+      baseUrl: 'https://example.test',
+    );
+    await second.restore();
+    expect(second.hasSession, isTrue);
+    final result = await second.request(
+      'PATCH',
+      'profile/me/',
+      data: {'bio': 'Hello'},
+    );
+    expect(result['display_name'], 'Alex');
+    await second.clear();
+    expect(second.hasSession, isFalse);
+  });
+  test('rejects a login response without a token', () async {
+    final api = ApiClient(
+      storage: MemoryStorage(),
+      baseUrl: 'https://example.test',
+    );
+    expect(() => api.saveToken(null), throwsA(isA<ApiException>()));
+  });
   test(
-    'retains rotated CSRF and session cookies across client restarts',
+    'routes chat requests to the backend chat endpoint with token auth',
     () async {
       final storage = MemoryStorage();
-      var count = 0;
       final client = MockClient((request) async {
-        count++;
-        if (count == 1) {
-          expect(request.url.path, '/api/v1/auth/csrf/');
-          return http.Response(
-            '{}',
-            200,
-            headers: {'set-cookie': 'csrftoken=first; Path=/; SameSite=Lax'},
-          );
-        }
-        if (count == 2) {
-          expect(request.headers['x-csrftoken'], 'first');
-          expect(request.headers['referer'], 'https://example.test');
-          return http.Response(
-            '{}',
-            200,
-            headers: {
-              'set-cookie':
-                  'csrftoken=rotated; Path=/, sessionid=abc; HttpOnly; Path=/',
-            },
-          );
-        }
-        expect(request.headers['cookie'], contains('sessionid=abc'));
-        expect(request.headers['x-csrftoken'], 'rotated');
-        return http.Response(jsonEncode({'display_name': 'Alex'}), 200);
+        expect(request.url.path, '/chat/rooms/');
+        expect(request.headers['authorization'], 'Token chat-token');
+        return http.Response('[]', 200);
       });
-      final first = ApiClient(
+      final api = ApiClient(
         client: client,
         storage: storage,
         baseUrl: 'https://example.test',
       );
-      await first.request(
-        'POST',
-        'auth/login/',
-        data: {'username': 'alex', 'password': 'secret'},
-      );
-      final second = ApiClient(
-        client: client,
-        storage: storage,
-        baseUrl: 'https://example.test',
-      );
-      await second.restore();
-      final result = await second.request(
-        'PATCH',
-        'profile/me/',
-        data: {'bio': 'Hello'},
-      );
-      expect(result['display_name'], 'Alex');
+      await api.saveToken('chat-token');
+      expect(await api.requestList('chat/rooms/'), isEmpty);
     },
   );
   test('reads a JSON list without changing object responses', () async {

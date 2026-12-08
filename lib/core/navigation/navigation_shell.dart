@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../motion/app_motion.dart';
+
 import 'package:swapify_mobile/features/auth/session_controller.dart';
 
 import 'package:swapify_mobile/features/catalog/screens/catalog_page.dart';
@@ -32,7 +35,40 @@ class _NavigationShellState extends State<NavigationShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: IndexedStack(index: _selectedIndex, children: _pages),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            for (var index = 0; index < _pages.length; index++)
+              IgnorePointer(
+                ignoring: index != _selectedIndex,
+                child: ExcludeSemantics(
+                  excluding: index != _selectedIndex,
+                  child: AnimatedSlide(
+                    offset: Offset(
+                      index == _selectedIndex
+                          ? 0
+                          : (index < _selectedIndex ? -.16 : .16),
+                      0,
+                    ),
+                    duration: AppMotion.duration(context, AppMotion.transition),
+                    curve: AppMotion.curve,
+                    child: AnimatedOpacity(
+                      opacity: index == _selectedIndex ? 1 : 0,
+                      duration: AppMotion.duration(
+                        context,
+                        AppMotion.transition,
+                      ),
+                      curve: AppMotion.curve,
+                      child: TickerMode(
+                        enabled: index == _selectedIndex,
+                        child: _pages[index],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(

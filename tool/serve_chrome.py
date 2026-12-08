@@ -33,7 +33,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not self._valid_host():
             self.send_error(400, 'Invalid host')
             return
-        if not self.path.startswith('/api/v1/'):
+        if not self.path.startswith(('/api/v1/', '/chat/rooms/')):
             if self.command == 'GET':
                 super().do_GET()
             elif self.command == 'HEAD':
@@ -53,7 +53,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         data = self.rfile.read(length) if length else None
         headers = {}
-        for name in ('Accept', 'Content-Type', 'Cookie', 'X-CSRFToken'):
+        for name in ('Accept', 'Authorization', 'Content-Type', 'Cookie', 'X-CSRFToken'):
             if name in self.headers:
                 headers[name] = self.headers[name]
         if self.command not in ('GET', 'HEAD'):

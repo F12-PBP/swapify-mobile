@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_snackbar.dart';
 import '../../auth/session_controller.dart';
 import '../../auth/auth_widgets.dart';
 import '../../reviews/review.dart';
@@ -36,8 +37,7 @@ class _ProfilePageState extends State<ProfilePage> {
       if (mounted) setState(() => reviews = _loadReviews());
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+        showAppMessage(context, e.toString(), kind: AppMessageKind.error);
       }
     }
   }
@@ -60,11 +60,17 @@ class _ProfilePageState extends State<ProfilePage> {
       if (file != null && mounted) {
         setState(() => uploading = true);
         await widget.session.photo(file);
+        if (mounted) {
+          showAppMessage(
+            context,
+            'Profile photo updated.',
+            kind: AppMessageKind.success,
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+        showAppMessage(context, e.toString(), kind: AppMessageKind.error);
       }
     } finally {
       if (mounted) setState(() => uploading = false);
@@ -76,8 +82,7 @@ class _ProfilePageState extends State<ProfilePage> {
       await widget.session.logout();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+        showAppMessage(context, e.toString(), kind: AppMessageKind.error);
       }
     }
   }

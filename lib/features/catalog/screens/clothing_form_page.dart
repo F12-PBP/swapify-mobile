@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
+import 'package:swapify_mobile/core/widgets/app_snackbar.dart';
 
 class ClothingFormPage extends StatefulWidget {
   const ClothingFormPage({super.key, required this.api, this.item});
@@ -123,14 +124,10 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
         photoFieldName: 'new_image',
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            widget.item == null
-                ? 'Item added to your wardrobe.'
-                : 'Item updated.',
-          ),
-        ),
+      showAppMessage(
+        context,
+        widget.item == null ? 'Item added to your wardrobe.' : 'Item updated.',
+        kind: AppMessageKind.success,
       );
       Navigator.of(context).pop(true);
     } on ApiException catch (error) {
