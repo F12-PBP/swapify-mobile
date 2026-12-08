@@ -5,11 +5,7 @@ import 'package:swapify_mobile/features/transactions/screens/transaction_update_
 
 /// Lightweight summary of a clothing item in the swap request.
 class SwapPieceItem {
-  const SwapPieceItem({
-    required this.id,
-    required this.name,
-    this.imageUrl,
-  });
+  const SwapPieceItem({required this.id, required this.name, this.imageUrl});
 
   final String id;
   final String name;
@@ -75,35 +71,37 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
   static const _textMuted = Color(0xFF8E8888);
   static const _borderSubtle = Color(0xFFECE8E8);
 
-  late Transaction _transaction;
-  late final TransactionService _service;
+  late Transaction transaction;
+  late final TransactionService service;
+  late final bool isRequester;
 
   @override
   void initState() {
     super.initState();
-    _transaction = widget.transaction;
-    _service = widget.service ?? TransactionService();
+    transaction = widget.transaction;
+    service = widget.service ?? TransactionService();
+    isRequester = widget.isRequester;
   }
 
   @override
   void didUpdateWidget(covariant TransactionDetailScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.transaction != widget.transaction) {
-      _transaction = widget.transaction;
+      transaction = widget.transaction;
     }
   }
 
   Future<void> _handleUpdateInfo() async {
     final saved = await showUpdateTransactionBottomSheet(
       context,
-      transaction: _transaction,
+      transaction: transaction,
       isRequester: widget.isRequester,
-      service: _service,
+      service: service,
       token: widget.token,
     );
 
     if (saved != null && mounted) {
-      setState(() => _transaction = saved);
+      setState(() => transaction = saved);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Swap information updated.')),
       );
@@ -114,23 +112,23 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
   bool get _isBusy => widget.isSubmitting || _isActionSubmitting;
 
   Future<void> _handleToggleValidateResi() async {
-    final txId = _transaction.id;
+    final txId = transaction.id;
     if (txId == null || _isBusy) return;
 
     final partnerResiValid = widget.isRequester
-        ? _transaction.ownerResiValid
-        : _transaction.requesterResiValid;
+        ? transaction.ownerResiValid
+        : transaction.requesterResiValid;
 
     setState(() => _isActionSubmitting = true);
 
     try {
       final result = partnerResiValid
-          ? await _service.unvalidateResi(txId, token: widget.token)
-          : await _service.validateResi(txId, token: widget.token);
+          ? await service.unvalidateResi(txId, token: widget.token)
+          : await service.validateResi(txId, token: widget.token);
 
       if (!mounted) return;
       setState(() {
-        _transaction = result.transaction;
+        transaction = result.transaction;
         _isActionSubmitting = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
@@ -154,23 +152,23 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
   }
 
   Future<void> _handleToggleReady() async {
-    final txId = _transaction.id;
+    final txId = transaction.id;
     if (txId == null || _isBusy) return;
 
     final myStarted = widget.isRequester
-        ? _transaction.requesterStarted
-        : _transaction.ownerStarted;
+        ? transaction.requesterStarted
+        : transaction.ownerStarted;
 
     setState(() => _isActionSubmitting = true);
 
     try {
       final result = myStarted
-          ? await _service.cancelReadyTransaction(txId, token: widget.token)
-          : await _service.startTransaction(txId, token: widget.token);
+          ? await service.cancelReadyTransaction(txId, token: widget.token)
+          : await service.startTransaction(txId, token: widget.token);
 
       if (!mounted) return;
       setState(() {
-        _transaction = result.transaction;
+        transaction = result.transaction;
         _isActionSubmitting = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
@@ -301,7 +299,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                       const SizedBox(height: 14),
                       _buildProgressStepper(),
                       const SizedBox(height: 24),
-                      if (_transaction.method == TransactionMethod.meetup)
+                      if (transaction.method == TransactionMethod.meetup)
                         _buildMeetupSection()
                       else
                         _buildDeliverySection(),
@@ -329,37 +327,37 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
   }
 
   Widget _buildSummaryCard() {
-    final statusBadge = switch (_transaction.status) {
+    final statusBadge = switch (transaction.status) {
       TransactionStatus.waiting => (
-          label: 'Waiting',
-          bg: _amberBg,
-          dot: _amberDot,
-          text: _amberText,
-        ),
+        label: 'Waiting',
+        bg: _amberBg,
+        dot: _amberDot,
+        text: _amberText,
+      ),
       TransactionStatus.inProgress => (
-          label: 'In Progress',
-          bg: const Color(0xFFEAF2FE),
-          dot: const Color(0xFF2563EB),
-          text: const Color(0xFF1D4ED8),
-        ),
+        label: 'In Progress',
+        bg: const Color(0xFFEAF2FE),
+        dot: const Color(0xFF2563EB),
+        text: const Color(0xFF1D4ED8),
+      ),
       TransactionStatus.completed => (
-          label: 'Completed',
-          bg: _emeraldBg,
-          dot: _emerald,
-          text: _emerald,
-        ),
+        label: 'Completed',
+        bg: _emeraldBg,
+        dot: _emerald,
+        text: _emerald,
+      ),
       TransactionStatus.cancelled => (
-          label: 'Cancelled',
-          bg: _crimsonBg,
-          dot: _crimson,
-          text: _crimson,
-        ),
+        label: 'Cancelled',
+        bg: _crimsonBg,
+        dot: _crimson,
+        text: _crimson,
+      ),
       TransactionStatus.disputed => (
-          label: 'Disputed',
-          bg: _crimsonBg,
-          dot: _crimson,
-          text: _crimson,
-        ),
+        label: 'Disputed',
+        bg: _crimsonBg,
+        dot: _crimson,
+        text: _crimson,
+      ),
     };
 
     return Container(
@@ -389,7 +387,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      _shortSwapId(_transaction.id),
+                      _shortSwapId(transaction.id),
                       style: const TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
@@ -454,9 +452,9 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      _transaction.createdAt != null
+                      transaction.createdAt != null
                           ? _formatWibDateTime(
-                              _transaction.createdAt,
+                              transaction.createdAt,
                               includeZone: true,
                             )
                           : '-',
@@ -485,7 +483,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      _methodLabel(_transaction.method),
+                      _methodLabel(transaction.method),
                       style: const TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
@@ -505,22 +503,22 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
 
   Widget _buildProgressStepper() {
     final bothStarted =
-        _transaction.requesterStarted && _transaction.ownerStarted;
-    final isInProgress = _transaction.status == TransactionStatus.inProgress;
-    final isCompleted = _transaction.status == TransactionStatus.completed;
+        transaction.requesterStarted && transaction.ownerStarted;
+    final isInProgress = transaction.status == TransactionStatus.inProgress;
+    final isCompleted = transaction.status == TransactionStatus.completed;
 
     final String step2Subtitle;
     if (bothStarted || isInProgress || isCompleted) {
       step2Subtitle = 'Both participants confirmed';
-    } else if (!_transaction.requesterStarted && !_transaction.ownerStarted) {
+    } else if (!transaction.requesterStarted && !transaction.ownerStarted) {
       step2Subtitle = 'Waiting for both participants';
-    } else if (!_transaction.requesterStarted) {
+    } else if (!transaction.requesterStarted) {
       step2Subtitle = 'Waiting for ${widget.requesterName}';
     } else {
       step2Subtitle = 'Waiting for ${widget.ownerName}';
     }
 
-    final step3Subtitle = _transaction.method == TransactionMethod.meetup
+    final step3Subtitle = transaction.method == TransactionMethod.meetup
         ? 'Meet & check the items'
         : 'Ship & receive the items';
 
@@ -528,8 +526,8 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
       _StepData(
         number: 1,
         title: 'Swap accepted',
-        subtitle: _transaction.createdAt != null
-            ? _formatWibDateTime(_transaction.createdAt, includeYear: false)
+        subtitle: transaction.createdAt != null
+            ? _formatWibDateTime(transaction.createdAt, includeYear: false)
             : 'Accepted',
         state: _StepVisualState.completed,
       ),
@@ -548,8 +546,8 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
         state: isCompleted
             ? _StepVisualState.completed
             : (isInProgress
-                ? _StepVisualState.active
-                : _StepVisualState.upcoming),
+                  ? _StepVisualState.active
+                  : _StepVisualState.upcoming),
       ),
       _StepData(
         number: 4,
@@ -564,17 +562,14 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
     return Column(
       children: [
         for (int i = 0; i < steps.length; i++)
-          _ProgressStepTile(
-            data: steps[i],
-            isLast: i == steps.length - 1,
-          ),
+          _ProgressStepTile(data: steps[i], isLast: i == steps.length - 1),
       ],
     );
   }
 
   Widget _buildMeetupSection() {
-    final hasDate = _transaction.meetupDate != null;
-    final hasLocation = _transaction.meetupLocation?.isNotEmpty ?? false;
+    final hasDate = transaction.meetupDate != null;
+    final hasLocation = transaction.meetupLocation?.isNotEmpty ?? false;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -602,7 +597,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                 title: 'Meetup date & time',
                 value: hasDate
                     ? _formatWibDateTime(
-                        _transaction.meetupDate,
+                        transaction.meetupDate,
                         includeZone: true,
                       )
                     : 'Not specified yet',
@@ -613,7 +608,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                 icon: Icons.location_on_outlined,
                 title: 'Meetup location',
                 value: hasLocation
-                    ? _transaction.meetupLocation!
+                    ? transaction.meetupLocation!
                     : 'Not specified yet',
                 isPlaceholder: !hasLocation,
               ),
@@ -641,12 +636,12 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
           name: widget.isRequester
               ? '${widget.requesterName} (you)'
               : widget.requesterName,
-          isVerified: _transaction.requesterResiValid,
-          courier: _transaction.requesterCourier,
-          resi: _transaction.requesterResi,
-          eta: _transaction.requesterDeliveryEstimate != null
+          isVerified: transaction.requesterResiValid,
+          courier: transaction.requesterCourier,
+          resi: transaction.requesterResi,
+          eta: transaction.requesterDeliveryEstimate != null
               ? _formatWibDateTime(
-                  _transaction.requesterDeliveryEstimate,
+                  transaction.requesterDeliveryEstimate,
                   includeZone: true,
                 )
               : null,
@@ -656,12 +651,12 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
           name: !widget.isRequester
               ? '${widget.ownerName} (you)'
               : widget.ownerName,
-          isVerified: _transaction.ownerResiValid,
-          courier: _transaction.ownerCourier,
-          resi: _transaction.ownerResi,
-          eta: _transaction.ownerDeliveryEstimate != null
+          isVerified: transaction.ownerResiValid,
+          courier: transaction.ownerCourier,
+          resi: transaction.ownerResi,
+          eta: transaction.ownerDeliveryEstimate != null
               ? _formatWibDateTime(
-                  _transaction.ownerDeliveryEstimate,
+                  transaction.ownerDeliveryEstimate,
                   includeZone: true,
                 )
               : null,
@@ -672,20 +667,20 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
 
   Widget _buildConfirmationCards() {
     final bothStarted =
-        _transaction.requesterStarted && _transaction.ownerStarted;
+        transaction.requesterStarted && transaction.ownerStarted;
 
     final requesterPositive = bothStarted
-        ? _transaction.requesterReceived
-        : _transaction.requesterStarted;
+        ? transaction.requesterReceived
+        : transaction.requesterStarted;
     final requesterBadgeText = bothStarted
-        ? (_transaction.requesterReceived ? 'Received' : 'Not confirmed')
-        : (_transaction.requesterStarted ? 'Ready to start!' : 'Not confirmed');
+        ? (transaction.requesterReceived ? 'Received' : 'Not confirmed')
+        : (transaction.requesterStarted ? 'Ready to start!' : 'Not confirmed');
 
     final ownerPositive =
-        bothStarted ? _transaction.ownerReceived : _transaction.ownerStarted;
+        bothStarted ? transaction.ownerReceived : transaction.ownerStarted;
     final ownerBadgeText = bothStarted
-        ? (_transaction.ownerReceived ? 'Received' : 'Not confirmed')
-        : (_transaction.ownerStarted ? 'Ready to start!' : 'Not confirmed');
+        ? (transaction.ownerReceived ? 'Received' : 'Not confirmed')
+        : (transaction.ownerStarted ? 'Ready to start!' : 'Not confirmed');
 
     return Column(
       children: [
@@ -716,16 +711,16 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
 
     Widget content;
 
-    if (_transaction.status == TransactionStatus.waiting && isAccepted) {
-      final isDelivery = _transaction.method == TransactionMethod.delivery;
+    if (transaction.status == TransactionStatus.waiting && isAccepted) {
+      final isDelivery = transaction.method == TransactionMethod.delivery;
       final bothResiValid =
-          _transaction.requesterResiValid && _transaction.ownerResiValid;
+          transaction.requesterResiValid && transaction.ownerResiValid;
       final myStarted = widget.isRequester
-          ? _transaction.requesterStarted
-          : _transaction.ownerStarted;
+          ? transaction.requesterStarted
+          : transaction.ownerStarted;
       final partnerResiValid = widget.isRequester
-          ? _transaction.ownerResiValid
-          : _transaction.requesterResiValid;
+          ? transaction.ownerResiValid
+          : transaction.requesterResiValid;
 
       late final String primaryLabel;
       late final VoidCallback? primaryAction;
@@ -776,11 +771,8 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
           ),
         ],
       );
-    } else if (_transaction.status == TransactionStatus.inProgress &&
-        isAccepted) {
-      final myReceived = widget.isRequester
-          ? _transaction.requesterReceived
-          : _transaction.ownerReceived;
+    } else if (transaction.status == TransactionStatus.inProgress && isAccepted) {
+      final myReceived = isRequester ? transaction.requesterReceived : transaction.ownerReceived;
 
       if (myReceived) {
         content = const Text(
@@ -806,7 +798,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
           ),
         );
       }
-    } else if (_transaction.status == TransactionStatus.completed) {
+    } else if (transaction.status == TransactionStatus.completed) {
       if (widget.hasReviewed) {
         content = const Text(
           'Review submitted. Thank you for sharing your experience.',
@@ -877,10 +869,7 @@ class _StepData {
 }
 
 class _ProgressStepTile extends StatelessWidget {
-  const _ProgressStepTile({
-    required this.data,
-    required this.isLast,
-  });
+  const _ProgressStepTile({required this.data, required this.isLast});
 
   final _StepData data;
   final bool isLast;
@@ -1013,11 +1002,7 @@ class _InfoIconRow extends StatelessWidget {
             color: Colors.white,
             shape: BoxShape.circle,
           ),
-          child: Icon(
-            icon,
-            size: 19,
-            color: _TransactionDetailScreenState._oliveInk,
-          ),
+          child: Icon(icon, size: 19, color: _TransactionDetailScreenState._oliveInk),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -1040,8 +1025,9 @@ class _InfoIconRow extends StatelessWidget {
                   color: isPlaceholder
                       ? _TransactionDetailScreenState._textMuted
                       : _TransactionDetailScreenState._textPrimary,
-                  fontWeight:
-                      isPlaceholder ? FontWeight.normal : FontWeight.w500,
+                  fontWeight: isPlaceholder
+                      ? FontWeight.normal
+                      : FontWeight.w500,
                 ),
               ),
             ],

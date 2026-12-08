@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../motion/app_motion.dart';
+
+import 'package:swapify_mobile/features/auth/session_controller.dart';
+
 import 'package:swapify_mobile/features/catalog/screens/catalog_page.dart';
 import 'package:swapify_mobile/features/chat/screens/chat_page.dart';
 import 'package:swapify_mobile/features/profile/screens/profile_page.dart';
@@ -8,7 +12,9 @@ import 'package:swapify_mobile/features/transactions/screens/transactions_page.d
 import 'package:swapify_mobile/core/theme/app_theme.dart';
 
 class NavigationShell extends StatefulWidget {
-  const NavigationShell({super.key});
+  const NavigationShell({super.key, required this.session});
+
+  final SessionController session;
 
   @override
   State<NavigationShell> createState() => _NavigationShellState();
@@ -17,19 +23,52 @@ class NavigationShell extends StatefulWidget {
 class _NavigationShellState extends State<NavigationShell> {
   int _selectedIndex = 0;
 
-  static const _pages = <Widget>[
-    CatalogPage(),
-    SwapsPage(),
-    TransactionsPage(),
-    ChatPage(),
-    ProfilePage(),
+  late final _pages = <Widget>[
+    CatalogPage(api: widget.session.api),
+    const SwapsPage(),
+    const TransactionsPage(),
+    ChatPage(api: widget.session.api),
+    ProfilePage(session: widget.session),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: IndexedStack(index: _selectedIndex, children: _pages),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            for (var index = 0; index < _pages.length; index++)
+              IgnorePointer(
+                ignoring: index != _selectedIndex,
+                child: ExcludeSemantics(
+                  excluding: index != _selectedIndex,
+                  child: AnimatedSlide(
+                    offset: Offset(
+                      index == _selectedIndex
+                          ? 0
+                          : (index < _selectedIndex ? -.16 : .16),
+                      0,
+                    ),
+                    duration: AppMotion.duration(context, AppMotion.transition),
+                    curve: AppMotion.curve,
+                    child: AnimatedOpacity(
+                      opacity: index == _selectedIndex ? 1 : 0,
+                      duration: AppMotion.duration(
+                        context,
+                        AppMotion.transition,
+                      ),
+                      curve: AppMotion.curve,
+                      child: TickerMode(
+                        enabled: index == _selectedIndex,
+                        child: _pages[index],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
@@ -43,7 +82,7 @@ class _NavigationShellState extends State<NavigationShell> {
             NavigationDestination(
               icon: Icon(Icons.checkroom_outlined),
               selectedIcon: Icon(Icons.checkroom),
-              label: 'Catalog',
+              label: 'Wardrobe',
             ),
             NavigationDestination(
               icon: Icon(Icons.swap_horiz_outlined),

@@ -19,9 +19,8 @@ class TransactionsPage extends StatelessWidget {
     );
 
     void showMockAction(BuildContext screenContext, String action) {
-      ScaffoldMessenger.of(screenContext).showSnackBar(
-        SnackBar(content: Text('Triggered: $action')),
-      );
+      ScaffoldMessenger.of(screenContext)
+          .showSnackBar(SnackBar(content: Text('Triggered: $action')));
     }
 
     Navigator.of(context).push(
