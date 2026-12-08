@@ -16,10 +16,7 @@ class ApiException implements Exception {
 
 /// Return type for POST action endpoints that return both a status message
 /// and the updated transaction object.
-typedef TransactionActionResult = ({
-  String message,
-  Transaction transaction,
-});
+typedef TransactionActionResult = ({String message, Transaction transaction});
 
 /// HTTP client for Swapify's Transaction DRF endpoints.
 class TransactionService {
@@ -34,10 +31,10 @@ class TransactionService {
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
 
   Map<String, String> _authHeaders(String token, {bool jsonBody = false}) => {
-        'Accept': 'application/json',
-        if (jsonBody) 'Content-Type': 'application/json; charset=UTF-8',
-        'Authorization': 'Token $token',
-      };
+    'Accept': 'application/json',
+    if (jsonBody) 'Content-Type': 'application/json; charset=UTF-8',
+    'Authorization': 'Token $token',
+  };
 
   /// GET /api/transactions/`<transaction_id>`/
   Future<Transaction> getTransaction(
@@ -71,13 +68,15 @@ class TransactionService {
       } else if (isRequester) ...{
         'requester_courier': transaction.requesterCourier,
         'requester_resi': transaction.requesterResi,
-        'requester_delivery_estimate':
-            transaction.requesterDeliveryEstimate?.toUtc().toIso8601String(),
+        'requester_delivery_estimate': transaction.requesterDeliveryEstimate
+            ?.toUtc()
+            .toIso8601String(),
       } else ...{
         'owner_courier': transaction.ownerCourier,
         'owner_resi': transaction.ownerResi,
-        'owner_delivery_estimate':
-            transaction.ownerDeliveryEstimate?.toUtc().toIso8601String(),
+        'owner_delivery_estimate': transaction.ownerDeliveryEstimate
+            ?.toUtc()
+            .toIso8601String(),
       },
     };
 
@@ -96,45 +95,40 @@ class TransactionService {
   Future<TransactionActionResult> startTransaction(
     String transactionId, {
     required String token,
-  }) =>
-      _postAction('/api/transactions/$transactionId/start/', token: token);
+  }) => _postAction('/api/transactions/$transactionId/start/', token: token);
 
   /// POST /api/transactions/`<transaction_id>`/cancel/
   Future<TransactionActionResult> cancelReadyTransaction(
     String transactionId, {
     required String token,
-  }) =>
-      _postAction('/api/transactions/$transactionId/cancel/', token: token);
+  }) => _postAction('/api/transactions/$transactionId/cancel/', token: token);
 
   /// POST /api/transactions/`<transaction_id>`/validate-resi/
   Future<TransactionActionResult> validateResi(
     String transactionId, {
     required String token,
-  }) =>
-      _postAction(
-        '/api/transactions/$transactionId/validate-resi/',
-        token: token,
-      );
+  }) => _postAction(
+    '/api/transactions/$transactionId/validate-resi/',
+    token: token,
+  );
 
   /// POST /api/transactions/`<transaction_id>`/unvalidate-resi/
   Future<TransactionActionResult> unvalidateResi(
     String transactionId, {
     required String token,
-  }) =>
-      _postAction(
-        '/api/transactions/$transactionId/unvalidate-resi/',
-        token: token,
-      );
+  }) => _postAction(
+    '/api/transactions/$transactionId/unvalidate-resi/',
+    token: token,
+  );
 
   /// POST /api/transactions/`<transaction_id>`/confirm-received/
   Future<TransactionActionResult> confirmReceived(
     String transactionId, {
     required String token,
-  }) =>
-      _postAction(
-        '/api/transactions/$transactionId/confirm-received/',
-        token: token,
-      );
+  }) => _postAction(
+    '/api/transactions/$transactionId/confirm-received/',
+    token: token,
+  );
 
   Future<TransactionActionResult> _postAction(
     String path, {

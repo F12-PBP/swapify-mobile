@@ -156,46 +156,42 @@ class _DummyTransactionService extends TransactionService {
   }
 
   Transaction _fallbackTx(String id) => Transaction(
-        id: id,
-        swapRequest: '3b241101-e2bb-4255-8caf-4136c566a962',
-        method: TransactionMethod.delivery,
-        status: TransactionStatus.waiting,
-      );
+    id: id,
+    swapRequest: '3b241101-e2bb-4255-8caf-4136c566a962',
+    method: TransactionMethod.delivery,
+    status: TransactionStatus.waiting,
+  );
 
   Transaction _copyWithResiValid(
     Transaction tx, {
     required bool requesterValid,
-  }) =>
-    Transaction(
-      id: tx.id,
-      swapRequest: tx.swapRequest,
-      method: tx.method,
-      status: tx.status,
-      requesterCourier: tx.requesterCourier,
-      requesterResi: tx.requesterResi,
-      requesterDeliveryEstimate: tx.requesterDeliveryEstimate,
-      requesterResiValid: requesterValid,
-      requesterReceived: tx.requesterReceived,
-      requesterReceivedAt: tx.requesterReceivedAt,
-      ownerCourier: tx.ownerCourier,
-      ownerResi: tx.ownerResi,
-      ownerDeliveryEstimate: tx.ownerDeliveryEstimate,
-      ownerResiValid: tx.ownerResiValid,
-      ownerReceived: tx.ownerReceived,
-      ownerReceivedAt: tx.ownerReceivedAt,
-      meetupDate: tx.meetupDate,
-      meetupLocation: tx.meetupLocation,
-      createdAt: tx.createdAt,
-      completedAt: tx.completedAt,
-      reportedAt: tx.reportedAt,
-      requesterStarted: tx.requesterStarted,
-      ownerStarted: tx.ownerStarted,
-    );
+  }) => Transaction(
+    id: tx.id,
+    swapRequest: tx.swapRequest,
+    method: tx.method,
+    status: tx.status,
+    requesterCourier: tx.requesterCourier,
+    requesterResi: tx.requesterResi,
+    requesterDeliveryEstimate: tx.requesterDeliveryEstimate,
+    requesterResiValid: requesterValid,
+    requesterReceived: tx.requesterReceived,
+    requesterReceivedAt: tx.requesterReceivedAt,
+    ownerCourier: tx.ownerCourier,
+    ownerResi: tx.ownerResi,
+    ownerDeliveryEstimate: tx.ownerDeliveryEstimate,
+    ownerResiValid: tx.ownerResiValid,
+    ownerReceived: tx.ownerReceived,
+    ownerReceivedAt: tx.ownerReceivedAt,
+    meetupDate: tx.meetupDate,
+    meetupLocation: tx.meetupLocation,
+    createdAt: tx.createdAt,
+    completedAt: tx.completedAt,
+    reportedAt: tx.reportedAt,
+    requesterStarted: tx.requesterStarted,
+    ownerStarted: tx.ownerStarted,
+  );
 
-  Transaction _copyWithStarted(
-    Transaction tx, {
-    required bool ownerStarted,
-  }) {
+  Transaction _copyWithStarted(Transaction tx, {required bool ownerStarted}) {
     final bothReady = tx.requesterStarted && ownerStarted;
     return Transaction(
       id: tx.id,

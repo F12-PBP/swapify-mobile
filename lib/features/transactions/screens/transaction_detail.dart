@@ -124,15 +124,13 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
         transaction = result.transaction;
         _isActionSubmitting = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(result.message)));
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isActionSubmitting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _isActionSubmitting = false);
@@ -164,15 +162,13 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
         transaction = result.transaction;
         _isActionSubmitting = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(result.message)));
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isActionSubmitting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _isActionSubmitting = false);
@@ -191,25 +187,20 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
     setState(() => _isActionSubmitting = true);
 
     try {
-      final result = await service.confirmReceived(
-        txId,
-        token: widget.token,
-      );
+      final result = await service.confirmReceived(txId, token: widget.token);
 
       if (!mounted) return;
       setState(() {
         transaction = result.transaction;
         _isActionSubmitting = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(result.message)));
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isActionSubmitting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _isActionSubmitting = false);
@@ -1082,8 +1073,9 @@ class _InfoIconRow extends StatelessWidget {
                   color: isPlaceholder
                       ? SwapifyColors.muted
                       : SwapifyColors.text,
-                  fontWeight:
-                      isPlaceholder ? FontWeight.normal : FontWeight.w500,
+                  fontWeight: isPlaceholder
+                      ? FontWeight.normal
+                      : FontWeight.w500,
                 ),
               ),
             ],

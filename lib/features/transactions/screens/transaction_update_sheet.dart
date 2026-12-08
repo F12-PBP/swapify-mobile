@@ -31,7 +31,7 @@ class _UpdateTransactionBottomSheet extends StatefulWidget {
     required this.transaction,
     required this.isRequester,
     required this.service,
-    required this.token
+    required this.token,
   });
 
   final Transaction transaction;
@@ -42,7 +42,6 @@ class _UpdateTransactionBottomSheet extends StatefulWidget {
   @override
   State<_UpdateTransactionBottomSheet> createState() =>
       _UpdateTransactionBottomSheetState();
-
 }
 
 class _UpdateTransactionBottomSheetState
@@ -529,8 +528,9 @@ class _UpdateTransactionBottomSheetState
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed:
-                          _isSaving ? null : () => Navigator.of(context).pop(),
+                      onPressed: _isSaving
+                          ? null
+                          : () => Navigator.of(context).pop(),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: _maroon,
                         side: const BorderSide(color: _maroon, width: 1.3),
