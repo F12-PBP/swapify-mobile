@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/navigation/navigation_shell.dart';
 import '../../core/motion/app_motion.dart';
+import '../catalog/screens/clothing_form_page.dart';
 import '../profile/profile_forms.dart';
 import 'auth_page.dart';
 import 'session_controller.dart';
@@ -80,6 +81,17 @@ class _SessionGateState extends State<SessionGate> {
         key: const ValueKey('setup-complete'),
         name: session.profile!.displayName,
         onContinue: () => setState(() => completionDismissed = true),
+        onList: () {
+          setState(() => completionDismissed = true);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ClothingFormPage(api: session.api),
+              ),
+            );
+          });
+        },
       );
     }
     return NavigationShell(key: const ValueKey('home'), session: session);

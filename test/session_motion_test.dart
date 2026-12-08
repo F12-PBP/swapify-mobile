@@ -7,6 +7,7 @@ import 'package:swapify_mobile/features/catalog/screens/catalog_page.dart';
 import 'package:swapify_mobile/core/motion/app_motion.dart';
 import 'package:swapify_mobile/features/auth/session_controller.dart';
 import 'package:swapify_mobile/features/auth/session_gate.dart';
+import 'package:swapify_mobile/features/catalog/screens/clothing_form_page.dart';
 import 'package:swapify_mobile/features/profile/profile.dart';
 
 class SessionForMotionTest extends SessionController {
@@ -67,5 +68,23 @@ void main() {
     await session.logout();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Your next favourite.'), findsOneWidget);
+  });
+  testWidgets('onboarding completion can open the listing form', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final session = SessionForMotionTest();
+    addTearDown(session.dispose);
+    await tester.pumpWidget(MaterialApp(home: SessionGate(session: session)));
+    await tester.pump();
+    session.setProfile(completed: false);
+    await tester.pumpAndSettle();
+    session.setProfile(completed: true);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('List my first piece'));
+    await tester.tap(find.text('List my first piece'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ClothingFormPage), findsOneWidget);
   });
 }

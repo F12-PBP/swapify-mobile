@@ -64,6 +64,30 @@ void main() {
     },
   );
 
+  testWidgets('auth screens fit a narrow phone', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final session = AuthTestSession();
+    addTearDown(session.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: AuthPage(session: session),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text('I already have an account'));
+    await tester.tap(find.text('I already have an account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Username'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text('New to Swapify?  Create an account'));
+    await tester.tap(find.text('New to Swapify?  Create an account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm Password'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('validation and backend errors provide styled feedback', (
     tester,
   ) async {

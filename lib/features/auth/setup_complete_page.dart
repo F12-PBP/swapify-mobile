@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'auth_widgets.dart';
@@ -8,78 +9,89 @@ class SetupCompletePage extends StatelessWidget {
     super.key,
     required this.name,
     required this.onContinue,
+    required this.onList,
   });
   final String name;
   final VoidCallback onContinue;
+  final VoidCallback onList;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: darkRed,
-    body: SafeArea(
-      bottom: false,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 430),
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: IntrinsicHeight(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: Center(
-                          child: MascotBackdrop(
-                            complete: true,
-                            child: SvgPicture.asset(
-                              'assets/images/auth/complete.svg',
-                              width: 270,
-                              height: 280,
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.light,
+    child: Scaffold(
+      backgroundColor: darkRed,
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 430),
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: Center(
+                            child: MascotBackdrop(
+                              complete: true,
+                              child: SvgPicture.asset(
+                                'assets/images/auth/complete.svg',
+                                width: 270,
+                                height: 280,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(20, 28, 20, 40),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(28),
+                        Container(
+                          padding: const EdgeInsets.fromLTRB(20, 28, 20, 40),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(28),
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                'A fresh start looks good on you, $name!',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontFamily: 'Fraunces',
+                                  color: darkRed,
+                                  fontSize: 30,
+                                  height: 1.2,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              const Text(
+                                'Your profile is ready. Discover pieces near you, or list something you no longer reach for.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: mutedText,
+                                  fontSize: 14,
+                                  height: 20 / 14,
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              DesignButton(
+                                label: 'Find my next favourite',
+                                onPressed: onContinue,
+                              ),
+                              const SizedBox(height: 12),
+                              DesignButton(
+                                label: 'List my first piece',
+                                onPressed: onList,
+                                outline: true,
+                              ),
+                            ],
                           ),
                         ),
-                        child: Column(
-                          children: [
-                            Text(
-                              'A fresh start looks good on you, $name!',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontFamily: 'Fraunces',
-                                color: darkRed,
-                                fontSize: 30,
-                                height: 1.2,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            const Text(
-                              'Your profile is ready. Discover pieces near you, or list something you no longer reach for.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: mutedText,
-                                fontSize: 14,
-                                height: 20 / 14,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            DesignButton(
-                              label: 'Find my next favourite',
-                              onPressed: onContinue,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

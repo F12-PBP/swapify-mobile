@@ -1,7 +1,7 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -48,57 +48,60 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: darkRed,
-    body: SafeArea(
-      bottom: false,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 430),
-          child: Column(
-            children: [
-              _OnboardingHeader(
-                session: widget.session,
-                step: step,
-                busy: busy,
-                onBack: step > 1 ? () => changeStep(step - 1) : null,
-              ),
-              Expanded(
-                child: Container(
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(28),
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.light,
+    child: Scaffold(
+      backgroundColor: darkRed,
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 430),
+            child: Column(
+              children: [
+                _OnboardingHeader(
+                  session: widget.session,
+                  step: step,
+                  busy: busy,
+                  onBack: step > 1 ? () => changeStep(step - 1) : null,
+                ),
+                Expanded(
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(28),
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: PageView(
+                      controller: _pages,
+                      physics: const NeverScrollableScrollPhysics(),
+                      children: [
+                        for (var index = 1; index <= 3; index++)
+                          ProfileForm(
+                            session: widget.session,
+                            mode: FormMode.values[index - 1],
+                            onboardingStep: index,
+                            showOnboardingHeader: false,
+                            onBusyChanged: (value) {
+                              if (mounted) setState(() => busy = value);
+                            },
+                            onBack: index > 1
+                                ? () => changeStep(index - 1)
+                                : null,
+                            onSaved: () {
+                              if (index < 3 && step == index) {
+                                changeStep(index + 1);
+                              }
+                            },
+                          ),
+                      ],
                     ),
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: PageView(
-                    controller: _pages,
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: [
-                      for (var index = 1; index <= 3; index++)
-                        ProfileForm(
-                          session: widget.session,
-                          mode: FormMode.values[index - 1],
-                          onboardingStep: index,
-                          showOnboardingHeader: false,
-                          onBusyChanged: (value) {
-                            if (mounted) setState(() => busy = value);
-                          },
-                          onBack: index > 1
-                              ? () => changeStep(index - 1)
-                              : null,
-                          onSaved: () {
-                            if (index < 3 && step == index) {
-                              changeStep(index + 1);
-                            }
-                          },
-                        ),
-                    ],
-                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

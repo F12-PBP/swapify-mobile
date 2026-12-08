@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
 
@@ -80,24 +81,30 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: AppMotion.duration(context, AppMotion.transition),
-    switchInCurve: AppMotion.curve,
-    switchOutCurve: Curves.easeIn,
-    child: welcome
-        ? WelcomePage(
-            key: const ValueKey('welcome'),
-            api: widget.session.api,
-            onSignIn: () => setState(() {
-              welcome = false;
-              register = false;
-            }),
-            onRegister: () => setState(() {
-              welcome = false;
-              register = true;
-            }),
-          )
-        : KeyedSubtree(key: const ValueKey('auth'), child: _buildForm(context)),
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.light,
+    child: AnimatedSwitcher(
+      duration: AppMotion.duration(context, AppMotion.transition),
+      switchInCurve: AppMotion.curve,
+      switchOutCurve: Curves.easeIn,
+      child: welcome
+          ? WelcomePage(
+              key: const ValueKey('welcome'),
+              api: widget.session.api,
+              onSignIn: () => setState(() {
+                welcome = false;
+                register = false;
+              }),
+              onRegister: () => setState(() {
+                welcome = false;
+                register = true;
+              }),
+            )
+          : KeyedSubtree(
+              key: const ValueKey('auth'),
+              child: _buildForm(context),
+            ),
+    ),
   );
 
   Widget _buildForm(BuildContext context) => Scaffold(
@@ -374,9 +381,20 @@ class _AuthHero extends StatelessWidget {
                   const Spacer(),
                   TextButton(
                     onPressed: onExplore,
-                    child: const Text(
-                      'Explore',
-                      style: TextStyle(color: Colors.white, fontSize: 12),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Explore',
+                          style: TextStyle(color: Colors.white, fontSize: 12),
+                        ),
+                        SizedBox(width: 4),
+                        Icon(
+                          Icons.arrow_forward,
+                          color: Colors.white,
+                          size: 14,
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -461,35 +479,55 @@ class WelcomePage extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            const Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: 'Swapify',
-                                    style: TextStyle(color: Colors.white),
+                            const Expanded(
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: 'Swapify',
+                                          style: TextStyle(color: Colors.white),
+                                        ),
+                                        TextSpan(
+                                          text: '.',
+                                          style: TextStyle(
+                                            color: Color(0xffefb646),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    style: TextStyle(
+                                      fontFamily: 'Fraunces',
+                                      fontSize: 25.6,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: -1.2,
+                                    ),
                                   ),
-                                  TextSpan(
-                                    text: '.',
-                                    style: TextStyle(color: Color(0xffefb646)),
-                                  ),
-                                ],
-                              ),
-                              style: TextStyle(
-                                fontFamily: 'Fraunces',
-                                fontSize: 25.6,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -1.2,
+                                ),
                               ),
                             ),
-                            const Spacer(),
                             TextButton(
                               onPressed: () => _openExplore(context, api),
-                              child: const Text(
-                                'Explore',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'Explore',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  SizedBox(width: 4),
+                                  Icon(
+                                    Icons.arrow_forward,
+                                    color: Colors.white,
+                                    size: 14,
+                                  ),
+                                ],
                               ),
                             ),
                           ],
