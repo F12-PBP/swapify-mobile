@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '/core/api/api_client.dart';
 import 'chat_repository.dart';
+import 'chat_room_page.dart';
 
 class ChatPage extends StatefulWidget {
   const ChatPage({
