@@ -67,7 +67,9 @@ class ApiClient {
     if (!kIsWeb) await _storage.delete(key: _storageKey);
   }
 
-  Uri _uri(String path) => (kIsWeb ? Uri.base : _base).resolve('/api/v1/$path');
+  Uri _uri(String path) => (kIsWeb ? Uri.base : _base).resolve(
+    path.startsWith('chat/rooms/') ? '/$path' : '/api/v1/$path',
+  );
 
   Future<void> _saveCookies(http.Response response) async {
     if (kIsWeb) return;

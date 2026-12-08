@@ -105,6 +105,24 @@ void main() {
     );
     expect(() => api.saveToken(null), throwsA(isA<ApiException>()));
   });
+  test(
+    'routes chat requests to the backend chat endpoint with token auth',
+    () async {
+      final storage = MemoryStorage();
+      final client = MockClient((request) async {
+        expect(request.url.path, '/chat/rooms/');
+        expect(request.headers['authorization'], 'Token chat-token');
+        return http.Response('[]', 200);
+      });
+      final api = ApiClient(
+        client: client,
+        storage: storage,
+        baseUrl: 'https://example.test',
+      );
+      await api.saveToken('chat-token');
+      expect(await api.requestList('chat/rooms/'), isEmpty);
+    },
+  );
   test('reads a JSON list without changing object responses', () async {
     final client = MockClient(
       (request) async => http.Response('[{"rating": 5}]', 200),

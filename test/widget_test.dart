@@ -14,7 +14,13 @@ void main() {
   testWidgets('navigation shows the current profile', (tester) async {
     final session = SessionController(
       ApiClient(
-        client: MockClient((request) async => http.Response('[]', 200)),
+        client: MockClient(
+          (request) async => http.Response(
+            '{"count":0,"next":null,"results":[]}',
+            200,
+            headers: {'content-type': 'application/json'},
+          ),
+        ),
       ),
     );
     session.profile = Profile.fromJson({
@@ -28,6 +34,8 @@ void main() {
         home: NavigationShell(session: session),
       ),
     );
+    await tester.pumpAndSettle();
+    expect(find.text('My Wardrobe'), findsOneWidget);
     expect(find.byType(CatalogPage), findsOneWidget);
     final start = tester.getTopLeft(find.byType(ProfilePage)).dx;
     await tester.tap(find.text('Profile').last);

@@ -33,7 +33,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not self._valid_host():
             self.send_error(400, 'Invalid host')
             return
-        if not self.path.startswith('/api/v1/'):
+        if not self.path.startswith(('/api/v1/', '/chat/rooms/')):
             if self.command == 'GET':
                 super().do_GET()
             elif self.command == 'HEAD':
