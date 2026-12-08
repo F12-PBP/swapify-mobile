@@ -35,6 +35,7 @@ migrate_working_dir/
 
 # Generated json_serializable files
 *.g.dart
+!lib/features/transactions/models/transaction.g.dart
 
 # Symbolication related
 app.*.symbols

@@ -1,21 +1,740 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
-import 'package:swapify_mobile/core/widgets/placeholder_page.dart';
-import 'package:swapify_mobile/features/reviews/screens/reviews_page.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../auth/session_controller.dart';
+import '../../auth/auth_widgets.dart';
+import '../../reviews/review.dart';
+import '../../reviews/review_repository.dart';
+import '../../reviews/screens/reviews_page.dart';
+import '../profile.dart';
+import '../profile_forms.dart';
 
-class ProfilePage extends StatelessWidget {
-  const ProfilePage({super.key});
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({super.key, required this.session});
+  final SessionController session;
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  late Future<List<Review>> reviews;
+  bool uploading = false;
+  @override
+  void initState() {
+    super.initState();
+    reviews = _loadReviews();
+  }
+
+  Future<List<Review>> _loadReviews() =>
+      ReviewRepository(widget.session.api)
+          .forUser(widget.session.profile!.username);
+  Future<void> _refresh() async {
+    try {
+      await widget.session.refresh();
+      if (mounted) setState(() => reviews = _loadReviews());
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
+
+  Future<void> _edit(FormMode mode) => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        appBar: AppBar(
+          title: const Text('Edit profile'),
+          backgroundColor: Colors.white,
+        ),
+        body: ProfileForm(session: widget.session, mode: mode),
+      ),
+    ),
+  );
+  Future<void> _photo() async {
+    try {
+      final file = await ImagePicker().pickImage(source: ImageSource.gallery);
+      if (file != null && mounted) {
+        setState(() => uploading = true);
+        await widget.session.photo(file);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    } finally {
+      if (mounted) setState(() => uploading = false);
+    }
+  }
+
+  Future<void> _logout() async {
+    try {
+      await widget.session.logout();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
+
+  void _search() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => PublicProfileSearch(session: widget.session),
+    ),
+  );
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.session,
+    builder: (context, _) {
+      final p = widget.session.profile;
+      if (p == null) return const SizedBox.shrink();
+      final location = [
+        p.district,
+        p.city,
+        p.province,
+      ].where((e) => e.isNotEmpty).join(', ');
+      return Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          automaticallyImplyLeading: false,
+          centerTitle: true,
+          title: const Text(
+            'Profile',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+          actions: [
+            IconButton(
+              tooltip: 'Find a profile',
+              onPressed: _search,
+              icon: const Icon(Icons.person_search_outlined),
+            ),
+          ],
+        ),
+        body: RefreshIndicator(
+          onRefresh: _refresh,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                children: [
+                  Center(
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        ProfileAvatar(profile: p, radius: 42),
+                        Positioned(
+                          right: -2,
+                          bottom: -2,
+                          child: InkWell(
+                            onTap: uploading ? null : _photo,
+                            borderRadius: BorderRadius.circular(18),
+                            child: Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: darkRed,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 2,
+                                ),
+                              ),
+                              child: Center(
+                                child: uploading
+                                    ? const SizedBox(
+                                        width: 14,
+                                        height: 14,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : SizedBox(
+                                        width: 14,
+                                        height: 14,
+                                        child: SvgPicture.asset(
+                                          'assets/images/profile/pencil.svg',
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Text(
+                      p.displayName,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontFamily: 'Fraunces',
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: darkRed,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Center(
+                    child: Text(
+                      '@${p.username}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xff988385),
+                      ),
+                    ),
+                  ),
+                  if (location.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Center(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 11.333,
+                            height: 13.667,
+                            child: SvgPicture.asset(
+                              'assets/images/profile/location.svg',
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              location,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: mutedText,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (p.bio.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      p.bio,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: mutedText,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  FutureBuilder<List<Review>>(
+                    future: reviews,
+                    builder: (context, snapshot) {
+                      final values = snapshot.data;
+                      final rating = values == null || values.isEmpty
+                          ? '—'
+                          : (values.fold<int>(
+                                      0,
+                                      (sum, item) => sum + item.rating,
+                                    ) /
+                                    values.length)
+                                .toStringAsFixed(1);
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 14,
+                          horizontal: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xfffbf4f5),
+                          border: Border.all(color: const Color(0xfff2dfe1)),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: SvgPicture.asset(
+                                        'assets/images/profile/star.svg',
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      rating,
+                                      style: const TextStyle(
+                                        fontFamily: 'Fraunces',
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                        color: darkRed,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  values == null
+                                      ? 'Rating'
+                                      : 'Rating (${values.length})',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: mutedText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const _UnavailableStat(title: 'Swaps done'),
+                            const _UnavailableStat(title: 'Listed'),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DesignButton(
+                          label: 'Edit Location',
+                          outline: true,
+                          onPressed: () => _edit(FormMode.location),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: DesignButton(
+                          label: 'Edit Profile',
+                          onPressed: () => _edit(FormMode.details),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  _SectionHeader(
+                    title: 'My Preferences',
+                    onEdit: () => _edit(FormMode.preferences),
+                  ),
+                  const SizedBox(height: 12),
+                  if (p.preferences.isEmpty)
+                    const Text(
+                      'No preferences selected yet.',
+                      style: TextStyle(fontSize: 14, color: mutedText),
+                    )
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: p.preferences
+                          .map((v) => _PreferenceTag(value: v))
+                          .toList(),
+                    ),
+                  const SizedBox(height: 24),
+                  _SectionHeader(
+                    title: 'My Location',
+                    onEdit: () => _edit(FormMode.location),
+                  ),
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Stack(
+                      children: [
+                        SizedBox(
+                          height: 140,
+                          width: double.infinity,
+                          child: Image.asset(
+                            'assets/images/onboarding/map.png',
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        Positioned(
+                          left: 6,
+                          top: 6,
+                          child: Container(
+                            color: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 3,
+                            ),
+                            child: const Text(
+                              'Example map',
+                              style: TextStyle(fontSize: 10, color: mutedText),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          right: 4,
+                          bottom: 2,
+                          child: Container(
+                            color: Colors.white,
+                            child: const Text(
+                              '© OpenStreetMap contributors',
+                              style: TextStyle(fontSize: 8, color: mutedText),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    location.isEmpty ? 'Add your area.' : location,
+                    style: const TextStyle(fontSize: 12, color: mutedText),
+                  ),
+                  const SizedBox(height: 24),
+                  FutureBuilder<List<Review>>(
+                    future: reviews,
+                    builder: (context, snapshot) {
+                      final values = snapshot.data;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'My Rating & Review',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              if (values != null && values.isNotEmpty)
+                                Text(
+                                  '★ ${(values.fold<int>(0, (sum, item) => sum + item.rating) / values.length).toStringAsFixed(1)}/5 (${values.length})',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: darkRed,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          if (snapshot.connectionState != ConnectionState.done)
+                            const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(12),
+                                child: CircularProgressIndicator(),
+                              ),
+                            )
+                          else if (snapshot.hasError)
+                            TextButton(
+                              onPressed: () =>
+                                  setState(() => reviews = _loadReviews()),
+                              child: const Text(
+                                'Could not load reviews. Try again',
+                              ),
+                            )
+                          else if (values == null || values.isEmpty)
+                            const Text(
+                              'No reviews yet.',
+                              style: TextStyle(color: mutedText, fontSize: 14),
+                            )
+                          else ...[
+                            ReviewCard(review: values.first),
+                            const SizedBox(height: 12),
+                            FilledButton(
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                  builder: (_) => ReviewsPage(reviews: values),
+                                ),
+                              ),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xfffbfafa),
+                                foregroundColor: darkRed,
+                                elevation: 0,
+                              ),
+                              child: const Text('See all reviews'),
+                            ),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  Container(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: const Color(0xffede8e8)),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.person_search_outlined),
+                          title: const Text('Find a profile'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: _search,
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: SvgPicture.asset(
+                              'assets/images/profile/logout.svg',
+                            ),
+                          ),
+                          title: const Text(
+                            'Log out',
+                            style: TextStyle(color: Color(0xffe23b2f)),
+                          ),
+                          onTap: _logout,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _UnavailableStat extends StatelessWidget {
+  const _UnavailableStat({required this.title});
+  final String title;
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      const Text(
+        '—',
+        style: TextStyle(
+          fontFamily: 'Fraunces',
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+          color: darkRed,
+        ),
+      ),
+      Text(title, style: const TextStyle(fontSize: 10, color: mutedText)),
+    ],
+  );
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, required this.onEdit});
+  final String title;
+  final VoidCallback onEdit;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          title,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+      ),
+      TextButton(
+        onPressed: onEdit,
+        child: const Text(
+          'Edit',
+          style: TextStyle(fontSize: 12, color: darkRed),
+        ),
+      ),
+    ],
+  );
+}
+
+class _PreferenceTag extends StatelessWidget {
+  const _PreferenceTag({required this.value});
+  final String value;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    decoration: BoxDecoration(
+      border: Border.all(color: const Color(0xffede8e8)),
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 16,
+          height: 16,
+          child: SvgPicture.asset(
+            value == 'bags'
+                ? 'assets/images/profile/bag.svg'
+                : 'assets/images/profile/shirt.svg',
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          styleChoices[value] ?? value,
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        ),
+      ],
+    ),
+  );
+}
+
+class ProfileAvatar extends StatelessWidget {
+  const ProfileAvatar({super.key, required this.profile, this.radius = 42});
+  final Profile profile;
+  final double radius;
+  @override
+  Widget build(BuildContext context) => CircleAvatar(
+    radius: radius,
+    backgroundColor: SwapifyColors.primaryLight,
+    foregroundColor: SwapifyColors.primary,
+    foregroundImage: profile.photoUrl == null || profile.photoUrl!.isEmpty
+        ? null
+        : NetworkImage(profile.photoUrl!),
+    child: Text(
+      profile.displayName.isEmpty
+          ? '?'
+          : profile.displayName.substring(0, 1).toUpperCase(),
+      style: const TextStyle(fontFamily: 'Fraunces', fontSize: 28),
+    ),
+  );
+}
+
+class ProfileSection extends StatelessWidget {
+  const ProfileSection({
+    super.key,
+    required this.title,
+    required this.child,
+    this.action,
+  });
+  final String title;
+  final Widget child;
+  final VoidCallback? action;
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: SwapifyColors.border),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ),
+            if (action != null)
+              TextButton(onPressed: action, child: const Text('Edit')),
+          ],
+        ),
+        const SizedBox(height: 8),
+        child,
+      ],
+    ),
+  );
+}
+
+class PublicProfileSearch extends StatefulWidget {
+  const PublicProfileSearch({super.key, required this.session});
+  final SessionController session;
+  @override
+  State<PublicProfileSearch> createState() => _PublicProfileSearchState();
+}
+
+class _PublicProfileSearchState extends State<PublicProfileSearch> {
+  final username = TextEditingController();
+  Profile? profile;
+  String? error;
+  bool busy = false;
+  @override
+  void dispose() {
+    username.dispose();
+    super.dispose();
+  }
+
+  Future<void> search() async {
+    if (username.text.trim().isEmpty) return;
+    setState(() {
+      busy = true;
+      error = null;
+      profile = null;
+    });
+    try {
+      final result = await widget.session.api.request(
+        'GET',
+        'profiles/${Uri.encodeComponent(username.text.trim())}/',
+      );
+      if (mounted) setState(() => profile = Profile.fromJson(result));
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
 
   @override
-  Widget build(BuildContext context) => PlaceholderPage(
-    title: 'Profile',
-    subtitle: 'Your Swapify profile will appear here.',
-    icon: Icons.person_outline,
-    action: OutlinedButton.icon(
-      onPressed: () => Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const ReviewsPage())),
-      icon: const Icon(Icons.star_outline),
-      label: const Text('View reviews'),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Find a swapper')),
+    body: ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        TextField(
+          controller: username,
+          decoration: const InputDecoration(labelText: 'Username'),
+          onSubmitted: (_) => search(),
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: busy ? null : search,
+          child: Text(busy ? 'Searching…' : 'Find profile'),
+        ),
+        if (error != null)
+          Padding(padding: const EdgeInsets.only(top: 16), child: Text(error!)),
+        if (profile != null) ...[
+          const SizedBox(height: 28),
+          ProfileAvatar(profile: profile!),
+          const SizedBox(height: 12),
+          Center(
+            child: Text(
+              profile!.displayName,
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+          ),
+          Center(child: Text('@${profile!.username}')),
+          const SizedBox(height: 24),
+          ProfileSection(
+            title: 'About',
+            child: Text(profile!.bio.isEmpty ? 'No bio yet.' : profile!.bio),
+          ),
+          ProfileSection(
+            title: 'Location',
+            child: Text(
+              [
+                profile!.district,
+                profile!.city,
+                profile!.province,
+              ].where((e) => e.isNotEmpty).join(', '),
+            ),
+          ),
+          ProfileSection(
+            title: 'Style preferences',
+            child: Text(
+              profile!.preferences.map((e) => styleChoices[e] ?? e).join(', '),
+            ),
+          ),
+        ],
+      ],
     ),
   );
 }
