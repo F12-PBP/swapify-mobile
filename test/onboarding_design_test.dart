@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/features/auth/auth_page.dart';
@@ -21,7 +23,18 @@ class PhotoFile extends XFile {
 }
 
 class FakeSession extends SessionController {
-  FakeSession() : super(ApiClient()) {
+  FakeSession()
+    : super(
+        ApiClient(
+          client: MockClient(
+            (request) async => http.Response(
+              '{"count":0,"next":null,"results":[]}',
+              200,
+              headers: {'content-type': 'application/json'},
+            ),
+          ),
+        ),
+      ) {
     profile = Profile.fromJson({'username': 'alex', 'display_name': 'Alex'});
   }
   final List<int> savedSteps = [];
@@ -60,7 +73,8 @@ void main() {
     );
     await tester.tap(find.text('Explore'));
     await tester.pumpAndSettle();
-    expect(find.text('Discover clothes ready for a new home.'), findsOneWidget);
+    expect(find.text('Discover'), findsOneWidget);
+    expect(find.text('No pieces to discover yet'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('I already have an account'));
