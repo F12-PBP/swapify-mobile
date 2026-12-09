@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
 import 'package:swapify_mobile/core/widgets/app_snackbar.dart';
+import 'package:swapify_mobile/core/widgets/swapy/mascot_motion.dart';
 import 'package:swapify_mobile/features/catalog/screens/clothing_form_page.dart';
 import 'package:swapify_mobile/features/catalog/screens/discover_detail_page.dart';
 import 'package:swapify_mobile/features/catalog/screens/clothing_success_page.dart';
@@ -553,9 +554,12 @@ class CatalogPageState extends State<CatalogPage> {
             width: 134.4,
             height: 159.04,
             child: IgnorePointer(
-              child: Image.asset(
-                'assets/images/onboarding/mascot_shopping_haul.png',
-                fit: BoxFit.contain,
+              child: MascotMotion(
+                style: MascotMotionStyle.float,
+                child: Image.asset(
+                  'assets/images/onboarding/mascot_shopping_haul.png',
+                  fit: BoxFit.contain,
+                ),
               ),
             ),
           ),
@@ -838,18 +842,24 @@ class CatalogPageState extends State<CatalogPage> {
                         Positioned(
                           right: index == 1 ? 8 : 4,
                           bottom: index == 2 ? -10 : -3,
-                          child: index == 0
-                              ? SvgPicture.asset(
-                                  'assets/images/discover/hero_mascot.svg',
-                                  height: 132,
-                                )
-                              : Image.asset(
-                                  index == 1
-                                      ? 'assets/images/onboarding/mascot_shopping_haul.png'
-                                      : 'assets/images/onboarding/goodies_mascot.png',
-                                  height: index == 1 ? 132 : 144,
-                                  fit: BoxFit.contain,
-                                ),
+                          child: MascotMotion(
+                            style: index == 2
+                                ? MascotMotionStyle.hop
+                                : MascotMotionStyle.float,
+                            delay: Duration(milliseconds: index * 450),
+                            child: index == 0
+                                ? SvgPicture.asset(
+                                    'assets/images/discover/hero_mascot.svg',
+                                    height: 132,
+                                  )
+                                : Image.asset(
+                                    index == 1
+                                        ? 'assets/images/onboarding/mascot_shopping_haul.png'
+                                        : 'assets/images/onboarding/goodies_mascot.png',
+                                    height: index == 1 ? 132 : 144,
+                                    fit: BoxFit.contain,
+                                  ),
+                          ),
                         ),
                         Positioned(
                           left: 16,
@@ -951,9 +961,13 @@ class CatalogPageState extends State<CatalogPage> {
           Positioned(
             right: -8,
             bottom: -4,
-            child: SvgPicture.asset(
-              'assets/images/discover/list_mascot.svg',
-              height: 135,
+            child: MascotMotion(
+              style: MascotMotionStyle.float,
+              delay: const Duration(milliseconds: 600),
+              child: SvgPicture.asset(
+                'assets/images/discover/list_mascot.svg',
+                height: 135,
+              ),
             ),
           ),
           Padding(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:swapify_mobile/core/theme/app_theme.dart';
+import 'package:swapify_mobile/core/widgets/swapy/mascot_motion.dart';
 
 import 'chat_ui.dart';
 
@@ -48,10 +49,13 @@ class ChatBrandHeader extends StatelessWidget {
                   top: 11.3,
                   right: 42.6,
                   width: 126.9,
-                  child: SvgPicture.asset(
-                    'assets/images/chat/mascot_hello.svg',
-                    width: 126.9,
-                    excludeFromSemantics: true,
+                  child: MascotMotion(
+                    style: MascotMotionStyle.wave,
+                    child: SvgPicture.asset(
+                      'assets/images/chat/mascot_hello.svg',
+                      width: 126.9,
+                      excludeFromSemantics: true,
+                    ),
                   ),
                 ),
               Padding(

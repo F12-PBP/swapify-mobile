@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:swapify_mobile/core/theme/app_theme.dart'; // Adjust filename if needed
+import 'package:swapify_mobile/core/widgets/swapy/mascot_motion.dart';
 import 'package:swapify_mobile/features/transactions/models/transaction.dart';
 import 'package:swapify_mobile/features/transactions/screens/transaction_update_sheet.dart';
 import 'package:swapify_mobile/features/transactions/services/transaction_service.dart';
@@ -676,9 +677,12 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                 right: 0,
                 bottom: 0,
                 child: IgnorePointer(
-                  child: SvgPicture.asset(
-                    'assets/images/transaction/mascot_riding.svg',
-                    width: 104,
+                  child: MascotMotion(
+                    style: MascotMotionStyle.bumps,
+                    child: SvgPicture.asset(
+                      'assets/images/transaction/mascot_riding.svg',
+                      width: 104,
+                    ),
                   ),
                 ),
               ),
@@ -1221,9 +1225,12 @@ class _DeliveryInfoCard extends StatelessWidget {
               right: 0,
               bottom: 0,
               child: IgnorePointer(
-                child: SvgPicture.asset(
-                  'assets/images/transaction/mascot_riding.svg',
-                  width: 104,
+                child: MascotMotion(
+                  style: MascotMotionStyle.bumps,
+                  child: SvgPicture.asset(
+                    'assets/images/transaction/mascot_riding.svg',
+                    width: 104,
+                  ),
                 ),
               ),
             ),

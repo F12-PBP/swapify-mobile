@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:swapify_mobile/core/theme/app_theme.dart';
+import 'package:swapify_mobile/core/widgets/swapy/mascot_motion.dart';
 
 class ClothingSuccessPage extends StatelessWidget {
   const ClothingSuccessPage({
@@ -43,9 +44,21 @@ class ClothingSuccessPage extends StatelessWidget {
               child: Semantics(
                 image: true,
                 label: 'Swapify mascot celebrating a new listing',
-                child: Image.asset(
-                  'assets/images/onboarding/item_live_hero.png',
-                  fit: BoxFit.contain,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final side = constraints.biggest.shortestSide;
+                    return Center(
+                      child: MascotCelebration(
+                        size: side * 1.15,
+                        child: Image.asset(
+                          'assets/images/onboarding/item_live_hero.png',
+                          width: side * .95,
+                          height: side * .95,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ),

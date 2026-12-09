@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
+import 'package:swapify_mobile/core/widgets/swapy/mascot_motion.dart';
 import 'package:swapify_mobile/features/reviews/review_repository.dart';
 import 'package:swapify_mobile/features/swaps/models/swap_request.dart';
 import 'package:swapify_mobile/features/swaps/state/swaps_controller.dart';
@@ -286,10 +287,11 @@ class ReviewSuccessPage extends StatelessWidget {
                       color: Color(0xff5a0e17),
                     ),
                   ),
-                  SvgPicture.asset(
-                    'assets/images/reviews/mascot_heart.svg',
-                    width: 210,
-                    height: 220,
+                  const MascotCelebration(
+                    size: 320,
+                    hearts: true,
+                    idle: MascotMotionStyle.heartbeat,
+                    child: _HeartMascot(),
                   ),
                   const Positioned(
                     top: 22,
@@ -375,6 +377,16 @@ class ReviewSuccessPage extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+class _HeartMascot extends StatelessWidget {
+  const _HeartMascot();
+  @override
+  Widget build(BuildContext context) => SvgPicture.asset(
+    'assets/images/reviews/mascot_heart.svg',
+    width: 210,
+    height: 220,
   );
 }
 

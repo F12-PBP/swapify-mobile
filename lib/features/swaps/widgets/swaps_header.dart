@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:swapify_mobile/core/motion/app_motion.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
+import 'package:swapify_mobile/core/widgets/swapy/mascot_motion.dart';
 import 'package:swapify_mobile/features/swaps/models/swap_request.dart';
 import 'package:swapify_mobile/features/swaps/widgets/swap_bits.dart';
 
@@ -53,11 +54,14 @@ class SwapsHeader extends StatelessWidget {
                 Positioned(
                   top: 40.4,
                   right: 11.6,
-                  child: SvgPicture.asset(
-                    'assets/images/swaps/mascot_cart.svg',
-                    width: 130,
-                    height: 140,
-                    excludeFromSemantics: true,
+                  child: MascotMotion(
+                    style: MascotMotionStyle.glide,
+                    child: SvgPicture.asset(
+                      'assets/images/swaps/mascot_cart.svg',
+                      width: 130,
+                      height: 140,
+                      excludeFromSemantics: true,
+                    ),
                   ),
                 ),
                 Padding(

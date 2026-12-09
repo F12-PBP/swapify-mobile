@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:swapify_mobile/core/widgets/swapy/mascot_motion.dart';
 
 import '/core/api/api_client.dart';
 import 'chat_repository.dart';
@@ -435,10 +436,13 @@ class _EmptyArt extends StatelessWidget {
         Positioned(
           left: 13.7,
           top: -5.7,
-          child: SvgPicture.asset(
-            'assets/images/chat/mascot_rest.svg',
-            width: 192.7,
-            excludeFromSemantics: true,
+          child: MascotMotion(
+            style: MascotMotionStyle.breathe,
+            child: SvgPicture.asset(
+              'assets/images/chat/mascot_rest.svg',
+              width: 192.7,
+              excludeFromSemantics: true,
+            ),
           ),
         ),
       ],

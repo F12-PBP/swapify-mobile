@@ -6,6 +6,7 @@ import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/core/motion/app_motion.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
 import 'package:swapify_mobile/core/widgets/app_snackbar.dart';
+import 'package:swapify_mobile/core/widgets/swapy/mascot_motion.dart';
 
 PageRoute<T> clothingFormRoute<T>(BuildContext context, WidgetBuilder builder) {
   final duration = AppMotion.duration(
@@ -461,9 +462,12 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                                 SizedBox(
                                   width: 68,
                                   height: 78,
-                                  child: Image.asset(
-                                    'assets/images/onboarding/goodies_mascot.png',
-                                    fit: BoxFit.contain,
+                                  child: MascotMotion(
+                                    style: MascotMotionStyle.hop,
+                                    child: Image.asset(
+                                      'assets/images/onboarding/goodies_mascot.png',
+                                      fit: BoxFit.contain,
+                                    ),
                                   ),
                                 ),
                               ],
