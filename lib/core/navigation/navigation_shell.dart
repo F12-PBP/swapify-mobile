@@ -21,11 +21,17 @@ class NavigationShell extends StatefulWidget {
 }
 
 class _NavigationShellState extends State<NavigationShell> {
+  static const _swapsIndex = 1;
+  static const _activityIndex = 2;
+
   int _selectedIndex = 0;
 
   late final _pages = <Widget>[
     CatalogPage(api: widget.session.api),
-    const SwapsPage(),
+    SwapsPage(
+      api: widget.session.api,
+      onOpenActivity: () => setState(() => _selectedIndex = _activityIndex),
+    ),
     const TransactionsPage(),
     ChatPage(api: widget.session.api),
     ProfilePage(session: widget.session),
@@ -35,6 +41,7 @@ class _NavigationShellState extends State<NavigationShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
+        top: false,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -61,7 +68,11 @@ class _NavigationShellState extends State<NavigationShell> {
                       curve: AppMotion.curve,
                       child: TickerMode(
                         enabled: index == _selectedIndex,
-                        child: _pages[index],
+                        // The swaps header paints behind the status bar.
+                        child: SafeArea(
+                          top: index != _swapsIndex,
+                          child: _pages[index],
+                        ),
                       ),
                     ),
                   ),
