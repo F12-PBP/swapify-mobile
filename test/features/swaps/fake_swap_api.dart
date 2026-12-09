@@ -41,6 +41,13 @@ class FakeSwapApi {
     final path = request.url.path.replaceFirst('/api/v1/', '');
     final parts = path.split('/').where((part) => part.isNotEmpty).toList();
     if (path == 'auth/csrf/') return _json({});
+    if (parts.first == 'transactions' && parts.last == 'reviews') {
+      if (refusal != null) return _json({'detail': refusal}, 400);
+      swaps.firstWhere(
+        (swap) => swap['transaction'] == parts[1],
+      )['has_reviewed'] = true;
+      return _json({'detail': 'Review created.'}, 201);
+    }
     if (path == '/chat/rooms/') return _json(chatRooms);
     if (parts.first == 'clothing') {
       final pieces = parts.contains('me') ? myPieces : otherPieces;

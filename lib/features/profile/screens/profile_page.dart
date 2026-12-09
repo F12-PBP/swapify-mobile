@@ -25,10 +25,21 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   late Future<List<Review>> reviews;
   bool uploading = false;
+  bool? _visible;
   @override
   void initState() {
     super.initState();
     reviews = _loadReviews();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    if (visible && _visible == false) {
+      reviews = _loadReviews();
+    }
+    _visible = visible;
   }
 
   Future<List<Review>> _loadReviews() =>
