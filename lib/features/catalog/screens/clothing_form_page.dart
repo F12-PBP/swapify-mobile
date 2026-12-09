@@ -474,6 +474,8 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                           const SizedBox(height: 6),
                           TextFormField(
                             controller: _descriptionController,
+                            onTapOutside: (_) =>
+                                FocusManager.instance.primaryFocus?.unfocus(),
                             style: const TextStyle(fontSize: 14, height: 1.35),
                             minLines: 3,
                             maxLines: 5,

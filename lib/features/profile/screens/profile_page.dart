@@ -48,7 +48,11 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _refresh() async {
     try {
       await widget.session.refresh();
-      if (mounted) setState(() => reviews = _loadReviews());
+      if (mounted) {
+        setState(() {
+          reviews = _loadReviews();
+        });
+      }
     } catch (e) {
       if (mounted) {
         showAppMessage(context, e.toString(), kind: AppMessageKind.error);
@@ -554,9 +558,9 @@ class _ProfilePageState extends State<ProfilePage> {
                                   )
                                 else if (snapshot.hasError)
                                   TextButton(
-                                    onPressed: () => setState(
-                                      () => reviews = _loadReviews(),
-                                    ),
+                                    onPressed: () => setState(() {
+                                      reviews = _loadReviews();
+                                    }),
                                     child: const Text(
                                       'Could not load reviews. Try again',
                                     ),

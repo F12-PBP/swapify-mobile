@@ -808,6 +808,8 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: TextField(
+                      onTapOutside: (_) =>
+                          FocusManager.instance.primaryFocus?.unfocus(),
                       controller: _composerController,
                       minLines: 1,
                       maxLines: 4,
