@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../motion/app_motion.dart';
+
 abstract final class SwapifyColors {
   static const primary = Color(0xFF73141D);
   static const primaryLight = Color(0xFFFBF4F5);
@@ -9,6 +11,32 @@ abstract final class SwapifyColors {
   static const border = Color(0xFFEDE8E8);
   static const muted = Color(0xFF786567);
   static const text = Color(0xFF2B2525);
+
+  // Further shades from the Figma palette.
+  static const primarySoft = Color(0xFFF2C6C9);
+  static const primaryDark = Color(0xFF5D1116);
+  static const primaryDeep = Color(0xFF370B0E);
+  static const neutral20 = Color(0xFFFBFAFA);
+  static const neutral30 = Color(0xFFF6F4F4);
+  static const neutral50 = Color(0xFFD8D1D1);
+  static const neutral60 = Color(0xFFB7ABAB);
+  static const neutral70 = Color(0xFF988385);
+  static const neutral90 = Color(0xFF5C4E4F);
+  static const neutral100 = Color(0xFF423838);
+  static const neutral120 = Color(0xFF191717);
+  static const primary20 = Color(0xFFF9E6E6);
+  static const yellow30 = Color(0xFFF4CE87);
+  static const secondary70 = Color(0xFF6E6841);
+
+  // Status colors: text on its matching soft background.
+  static const pending = Color(0xFF534D31);
+  static const pendingSoft = Color(0xFFEFEEE6);
+  static const success = Color(0xFF227D51);
+  static const successSoft = Color(0xFFF0F7F3);
+  static const warning = Color(0xFFBF7F00);
+  static const warningSoft = Color(0xFFFDF6EA);
+  static const danger = Color(0xFFAD2719);
+  static const dangerSoft = Color(0xFFFEEEED);
 }
 
 abstract final class AppTheme {
@@ -51,6 +79,27 @@ abstract final class AppTheme {
           height: 20 / 14,
           color: SwapifyColors.muted,
         ),
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+          TargetPlatform.iOS: MotionAwareCupertinoTransitionsBuilder(),
+          TargetPlatform.macOS: SoftPageTransitionsBuilder(),
+          TargetPlatform.linux: SoftPageTransitionsBuilder(),
+          TargetPlatform.windows: SoftPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: SoftPageTransitionsBuilder(),
+        },
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: SwapifyColors.primary,
+        contentTextStyle: const TextStyle(
+          fontFamily: 'PlusJakartaSans',
+          fontSize: 13,
+          color: Colors.white,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        elevation: 6,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: SwapifyColors.surface,

@@ -217,15 +217,16 @@ Website menggunakan Django views dan template untuk menampilkan halaman. Ketika 
 
 ### Autentikasi
 
-Fondasi API saat ini menggunakan **Django session**. Alur integrasi yang direncanakan untuk Flutter adalah:
+The mobile API uses Django REST Framework token authentication. Login and
+registration first obtain a CSRF cookie, then return a token. Android and iOS
+store that token using secure storage and send it in the `Authorization`
+header. Chrome uses a same-origin HttpOnly token cookie and includes a CSRF
+header on writes. The app checks `/profile/me/` when it starts.
 
-1. Flutter meminta CSRF cookie melalui `GET /api/v1/auth/csrf/`.
-2. Flutter mengirim kredensial ke endpoint login bersama cookie dan token CSRF.
-3. Setelah login berhasil, client menyimpan cookie session yang dikirim server.
-4. Pada request berikutnya, Flutter mengirim cookie session. Request yang mengubah data juga menyertakan token CSRF terbaru melalui header `X-CSRFToken`.
-5. Flutter membaca respons backend untuk menangani keberhasilan atau error.
-
-Integrasi session, cookie, dan CSRF pada sisi Flutter masih dalam pengembangan.
+The backend must have the token-auth changes deployed and its database
+migrations applied before this version of the app can sign in. Django website
+sessions remain supported. Logout revokes the user's token, including on other
+devices; tokens do not expire automatically.
 
 ## Daftar Endpoint API
 
@@ -240,8 +241,8 @@ Seluruh endpoint DRF utama menggunakan prefix `/api/v1/`. ID swap request dan ru
   <tbody>
     <tr><td><code>GET</code></td><td><code>/api/v1/auth/csrf/</code></td><td>Mendapatkan CSRF cookie.</td></tr>
     <tr><td><code>POST</code></td><td><code>/api/v1/auth/register/</code></td><td>Mendaftarkan pengguna baru.</td></tr>
-    <tr><td><code>POST</code></td><td><code>/api/v1/auth/login/</code></td><td>Login dan membuat session pengguna.</td></tr>
-    <tr><td><code>POST</code></td><td><code>/api/v1/auth/logout/</code></td><td>Mengakhiri session pengguna.</td></tr>
+    <tr><td><code>POST</code></td><td><code>/api/v1/auth/login/</code></td><td>Login dan mendapatkan token pengguna.</td></tr>
+    <tr><td><code>POST</code></td><td><code>/api/v1/auth/logout/</code></td><td>Mencabut token dan mengakhiri session pengguna.</td></tr>
     <tr><td><code>GET</code></td><td><code>/api/v1/profile/me/</code></td><td>Melihat profil pengguna yang sedang login.</td></tr>
     <tr><td><code>PATCH</code></td><td><code>/api/v1/profile/me/</code></td><td>Mengubah informasi profil dan preferensi pengguna.</td></tr>
     <tr><td><code>POST</code></td><td><code>/api/v1/profile/me/photo/</code></td><td>Mengunggah foto profil.</td></tr>
@@ -408,7 +409,59 @@ flutter analyze
 flutter test
 ```
 
-> Integrasi backend dan konfigurasi alamat API akan didokumentasikan setelah implementasi client tersedia.
+### Testing Auth and Profile
+
+The default API is `https://muh-alfi-swapify.pws.cs.ui.ac.id`. To use another HTTPS deployment, pass its origin at build time:
+
+```bash
+flutter run --dart-define=API_BASE_URL=https://your-server.example
+```
+
+Use an Android emulator/device, iOS simulator/device, or the local Chrome setup below. The server must run the API version described in `docs/api/profile.md` in the backend repository. Photo upload requires a configured Cloudinary account; location detection requires location permission and a working reverse-geocoding service. Manual city and province entry is also available.
+
+1. Register with a new username, name, password, and community agreement. Complete the three onboarding steps, including the location-sharing agreement.
+2. Open Profile to edit your name, bio, preferences, photo, and location. Pull down to refresh; find another user by username from the icon in the app bar.
+3. Close and reopen the app to check session restoration. Sign out and sign back in, then check that your profile changes remain.
+4. Try invalid credentials and invalid form values to check error messages. Deny location permission to verify manual entry still works.
+
+The backend must be reachable from the device. A server running on the development machine needs a device-accessible HTTPS address; `localhost` on an emulator refers to the emulator itself.
+
+### Run in Chrome
+
+For Chrome, build and serve the app with the local same-origin API proxy:
+
+```bash
+python tool/serve_chrome.py
+```
+
+Open `http://127.0.0.1:8765` in Chrome and leave the terminal running. Use `--port 8766` to choose another local port or `--skip-build` to reuse the existing web build. Run without `--skip-build` after changing Flutter code. The proxy listens only on this computer and forwards API requests to the deployed Swapify backend; credentials entered here are sent to that backend.
+
+To test without touching deployed data, run the backend locally with `DEBUG=True` and add `--upstream http://127.0.0.1:8000`.
+
+Do not use `flutter run -d chrome` directly for this setup: its separate development origin does not provide the API proxy. The browser build uses its own origin for `/api/v1/`; a hosted web deployment must provide an equivalent same-origin API reverse proxy. `API_BASE_URL` applies to native builds, while the local Chrome proxy uses the deployed backend configured in `tool/serve_chrome.py`.
+
+## Continuous Integration and APK builds
+
+GitHub Actions runs on pushes and pull requests targeting `setup`, `develop`, or
+`main`. The `Analyze and test` job uses the reusable workflow from Tutorial 10
+to check formatting, run Flutter analysis, and run tests with coverage. After it
+passes, `Build Android APK` builds a release-mode APK and uploads the
+`app-release-apk` artifact. Artifacts are kept for 14 days.
+
+Both jobs use Flutter 3.47.8. The APK build uses the default backend defined in
+`ApiClient` unless the optional GitHub Actions repository variable
+`API_BASE_URL` is set. Set it to the HTTPS backend origin without a trailing
+slash in **Settings → Secrets and variables → Actions → Variables**. This is a
+public URL, not a secret. Leave it unset to use the app default.
+
+The APK is signed with the Android debug key by the current Gradle configuration
+and is intended for internal testing, not production distribution. The workflow
+does not publish a GitHub Release, deploy the backend, or build an iOS app.
+
+To inspect a run, open the **Actions** tab, select **Mobile CI**, then open the
+run and download **app-release-apk** from its artifacts. `workflow_dispatch`
+becomes available from the Actions UI once this workflow is on the default
+branch.
 
 ## Deployment & Design
 
