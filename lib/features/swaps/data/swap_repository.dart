@@ -70,13 +70,6 @@ class SwapRepository {
     ),
   );
 
-  Future<void> review(String transactionId, int rating, String comment) =>
-      api.request(
-        'POST',
-        'transactions/$transactionId/reviews/',
-        data: {'rating': rating, 'comment': comment},
-      );
-
   SwapRequest _parse(Object? json) =>
       SwapRequest.fromJson(Map<String, dynamic>.from(json as Map));
 }

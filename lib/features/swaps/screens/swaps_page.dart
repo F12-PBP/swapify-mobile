@@ -14,7 +14,6 @@ import 'package:swapify_mobile/features/swaps/state/swaps_controller.dart';
 import 'package:swapify_mobile/features/swaps/widgets/swap_bits.dart';
 import 'package:swapify_mobile/features/swaps/widgets/swap_card.dart';
 import 'package:swapify_mobile/features/swaps/widgets/swap_detail_sheet.dart';
-import 'package:swapify_mobile/features/swaps/widgets/swap_review_sheet.dart';
 import 'package:swapify_mobile/features/swaps/widgets/swaps_header.dart';
 
 class SwapsPage extends StatefulWidget {
@@ -129,18 +128,9 @@ class _SwapsPageState extends State<SwapsPage> {
     }
   }
 
-  Future<void> _openReview(SwapRequest swap) async {
-    final sent = await showSwapSheet<bool>(
-      context,
-      (_) => SwapReviewSheet(controller: _controller, swap: swap),
-    );
-    if (sent != true || !mounted) return;
-    showAppMessage(
-      context,
-      'Thanks! Your review was sent.',
-      kind: AppMessageKind.success,
-    );
-  }
+  // The review form belongs to the reviews module; open it from here once it
+  // exists.
+  void _openReview() => showAppMessage(context, 'Reviews are coming soon.');
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
@@ -221,7 +211,7 @@ class _SwapsPageState extends State<SwapsPage> {
                 key: ValueKey(swap.id),
                 swap: swap,
                 onTap: () => _openDetail(swap),
-                onReview: () => _openReview(swap),
+                onReview: _openReview,
               ),
             ),
           );

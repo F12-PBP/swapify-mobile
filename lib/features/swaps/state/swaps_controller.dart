@@ -144,11 +144,6 @@ class SwapsController extends ChangeNotifier {
     return updated;
   }
 
-  Future<void> review(SwapRequest swap, int rating, String comment) async {
-    await _repository.review(swap.transactionId!, rating, comment.trim());
-    if (!_disposed) await refresh();
-  }
-
   void _put(SwapRequest updated) {
     if (_disposed) return;
     swaps = [for (final swap in swaps) swap.id == updated.id ? updated : swap];

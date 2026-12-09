@@ -50,11 +50,6 @@ class FakeSwapApi {
       swaps.add(swap);
       return _json(swap, 201);
     }
-    if (parts.first == 'transactions') {
-      swaps.firstWhere((s) => s['transaction'] == parts[1])['has_reviewed'] =
-          true;
-      return _json({'rating': 5}, 201);
-    }
     if (parts.length == 1) return _list(request.url.queryParameters);
 
     final swap = swaps.firstWhere((s) => '${s['id']}' == parts[1]);
