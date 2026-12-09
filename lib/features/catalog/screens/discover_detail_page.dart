@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
+import 'package:swapify_mobile/features/profile/profile.dart';
 import 'package:swapify_mobile/features/swaps/widgets/propose_swap_sheet.dart';
 
 class DiscoverDetailPage extends StatefulWidget {
-  const DiscoverDetailPage({super.key, required this.api, required this.item});
+  const DiscoverDetailPage({
+    super.key,
+    required this.api,
+    required this.item,
+    this.related = const [],
+  });
 
   final ApiClient api;
   final Map<String, dynamic> item;
+  final List<Map<String, dynamic>> related;
 
   @override
   State<DiscoverDetailPage> createState() => _DiscoverDetailPageState();
@@ -161,27 +168,48 @@ class _DiscoverDetailPageState extends State<DiscoverDetailPage> {
                   ),
                   if (owner.isNotEmpty) ...[
                     const SizedBox(height: 18),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFAF3F3),
-                        borderRadius: BorderRadius.circular(16),
+                    InkWell(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              _OwnerProfile(api: widget.api, username: owner),
+                        ),
                       ),
-                      child: Row(
-                        children: [
-                          CircleAvatar(child: Text(owner[0].toUpperCase())),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              owner,
-                              style: const TextStyle(
-                                color: SwapifyColors.primary,
-                                fontWeight: FontWeight.w600,
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFAF3F3),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              backgroundColor: const Color(0xFFEFEEE6),
+                              child: Text(
+                                owner[0].toUpperCase(),
+                                style: const TextStyle(
+                                  color: Color(0xFF5C5945),
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                owner,
+                                style: const TextStyle(
+                                  color: SwapifyColors.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const Icon(
+                              Icons.chevron_right,
+                              color: SwapifyColors.primary,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -206,10 +234,10 @@ class _DiscoverDetailPageState extends State<DiscoverDetailPage> {
                           ),
                           child: Row(
                             children: [
-                              Icon(
-                                method == 'meetup'
-                                    ? Icons.location_on_outlined
-                                    : Icons.local_shipping_outlined,
+                              const Icon(
+                                Icons.radio_button_unchecked,
+                                size: 20,
+                                color: SwapifyColors.text,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -265,6 +293,44 @@ class _DiscoverDetailPageState extends State<DiscoverDetailPage> {
                       ],
                     ),
                   ),
+                  if (widget.related.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    Text(
+                      'More lovely ones',
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(color: SwapifyColors.primary),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var i = 0; i < widget.related.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 12),
+                          Expanded(
+                            child: _RelatedPiece(
+                              item: widget.related[i],
+                              onTap: () =>
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => DiscoverDetailPage(
+                                        api: widget.api,
+                                        item: widget.related[i],
+                                        related: [
+                                          widget.item,
+                                          ...widget.related.where(
+                                            (piece) =>
+                                                piece != widget.related[i],
+                                          ),
+                                        ].take(2).toList(),
+                                      ),
+                                    ),
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -284,4 +350,129 @@ class _DiscoverDetailPageState extends State<DiscoverDetailPage> {
           : null,
     );
   }
+}
+
+class _RelatedPiece extends StatelessWidget {
+  const _RelatedPiece({required this.item, required this.onTap});
+  final Map<String, dynamic> item;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final url = item['image_url']?.toString() ?? '';
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: SwapifyColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 1,
+              child: url.isEmpty
+                  ? const ColoredBox(
+                      color: Color(0xFFF0EFEC),
+                      child: Icon(Icons.checkroom_outlined),
+                    )
+                  : Image.network(
+                      url,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const ColoredBox(
+                        color: Color(0xFFF0EFEC),
+                        child: Icon(Icons.broken_image_outlined),
+                      ),
+                    ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Size ${item['size'] ?? '—'}',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: SwapifyColors.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    item['name']?.toString() ?? 'Clothing item',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item['owner']?.toString() ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: SwapifyColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OwnerProfile extends StatelessWidget {
+  const _OwnerProfile({required this.api, required this.username});
+  final ApiClient api;
+  final String username;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Swapper profile')),
+    body: FutureBuilder<Map<String, dynamic>>(
+      future: api.request('GET', 'profiles/${Uri.encodeComponent(username)}/'),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return Center(
+            child: snapshot.hasError
+                ? const Text('Could not load this profile.')
+                : const CircularProgressIndicator(),
+          );
+        }
+        final profile = Profile.fromJson(snapshot.data!);
+        return ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            CircleAvatar(
+              radius: 40,
+              backgroundImage:
+                  profile.photoUrl != null && profile.photoUrl!.isNotEmpty
+                  ? NetworkImage(profile.photoUrl!)
+                  : null,
+              child: profile.photoUrl == null || profile.photoUrl!.isEmpty
+                  ? Text(username[0].toUpperCase())
+                  : null,
+            ),
+            const SizedBox(height: 16),
+            Center(
+              child: Text(
+                profile.displayName,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+            ),
+            Center(child: Text('@${profile.username}')),
+            const SizedBox(height: 24),
+            Text(profile.bio.isEmpty ? 'No bio yet.' : profile.bio),
+          ],
+        );
+      },
+    ),
+  );
 }

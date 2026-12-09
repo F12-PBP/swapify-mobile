@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -18,6 +20,9 @@ class CatalogPage extends StatefulWidget {
     this.onUpdateLocation,
     this.onViewWardrobe,
     this.onBack,
+    this.onOpenProfile,
+    this.profileNameBuilder,
+    this.profilePhotoBuilder,
     this.showViewToggle = true,
   });
 
@@ -27,6 +32,9 @@ class CatalogPage extends StatefulWidget {
   final VoidCallback? onUpdateLocation;
   final VoidCallback? onViewWardrobe;
   final VoidCallback? onBack;
+  final VoidCallback? onOpenProfile;
+  final String? Function()? profileNameBuilder;
+  final String? Function()? profilePhotoBuilder;
   final bool showViewToggle;
 
   @override
@@ -42,6 +50,9 @@ class CatalogPageState extends State<CatalogPage> {
 
   final _scrollController = ScrollController();
   final _searchController = TextEditingController();
+  final _bannerController = PageController();
+  Timer? _bannerTimer;
+  int _bannerIndex = 0;
   String _category = '';
   String _size = '';
   String _condition = '';
@@ -63,6 +74,19 @@ class CatalogPageState extends State<CatalogPage> {
   void initState() {
     super.initState();
     _showPublicView = widget.initialPublicView;
+    _bannerTimer = Timer.periodic(const Duration(seconds: 6), (_) {
+      if (!mounted ||
+          !_showPublicView ||
+          !_bannerController.hasClients ||
+          MediaQuery.disableAnimationsOf(context)) {
+        return;
+      }
+      _bannerController.animateToPage(
+        (_bannerIndex + 1) % 3,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      );
+    });
     _scrollController.addListener(_loadMoreWhenNearEnd);
     _loadItems();
     if (!_showPublicView) _loadStatusCounts();
@@ -73,6 +97,8 @@ class CatalogPageState extends State<CatalogPage> {
     _scrollController
       ..removeListener(_loadMoreWhenNearEnd)
       ..dispose();
+    _bannerTimer?.cancel();
+    _bannerController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -256,7 +282,14 @@ class CatalogPageState extends State<CatalogPage> {
     if (_showPublicView) {
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
-          builder: (_) => DiscoverDetailPage(api: widget.api, item: item),
+          builder: (_) => DiscoverDetailPage(
+            api: widget.api,
+            item: item,
+            related: _items
+                .where((other) => other['uuid'] != item['uuid'])
+                .take(2)
+                .toList(),
+          ),
         ),
       );
       return;
@@ -559,187 +592,301 @@ class CatalogPageState extends State<CatalogPage> {
 
   double get _statusBarInset => MediaQuery.paddingOf(context).top;
 
-  Widget _discoverHeader() => Container(
-    padding: EdgeInsets.fromLTRB(20, _statusBarInset + 14, 20, 20),
-    decoration: const BoxDecoration(
-      color: SwapifyColors.primary,
-      borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Icon(Icons.location_on_outlined, color: Colors.white),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                widget.locationLabelBuilder?.call() ?? 'Discover near you',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            if (widget.onUpdateLocation != null)
-              IconButton(
-                onPressed: widget.onUpdateLocation,
-                icon: const Icon(
-                  Icons.keyboard_arrow_down,
-                  color: Colors.white,
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _searchController,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _loadItems(),
-                decoration: InputDecoration(
-                  hintText: 'Find your next favourite...',
-                  prefixIcon: const Icon(Icons.search),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(30),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Material(
-              color: const Color(0xFFF5C45E),
-              shape: const CircleBorder(),
-              child: IconButton(
-                onPressed: _showDiscoverFilters,
-                icon: const Icon(Icons.tune),
-                tooltip: 'Filter finds',
-              ),
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
-
-  Widget _discoverHero() => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-    child: Column(
-      children: [
-        Container(
-          width: double.infinity,
-          height: 156,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: const Color(0xFF9E9766),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Stack(
+  Widget _discoverHeader() {
+    final location = widget.locationLabelBuilder?.call();
+    final name = widget.profileNameBuilder?.call() ?? '';
+    final photo = widget.profilePhotoBuilder?.call();
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, _statusBarInset + 12, 20, 20),
+      decoration: const BoxDecoration(
+        color: SwapifyColors.primary,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+      ),
+      child: Column(
+        children: [
+          Row(
             children: [
-              Positioned(
-                right: -25,
-                top: 19,
-                child: Container(
-                  width: 150,
-                  height: 150,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: .10),
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 4,
-                bottom: -3,
-                child: SvgPicture.asset(
-                  'assets/images/discover/hero_mascot.svg',
-                  height: 132,
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: SizedBox(
-                  width: 202,
-                  child: FittedBox(
-                    alignment: Alignment.centerLeft,
-                    fit: BoxFit.scaleDown,
-                    child: SizedBox(
-                      width: 202,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Your next favourite.',
-                            maxLines: 1,
-                            softWrap: false,
-                            style: TextStyle(
-                              fontFamily: 'Fraunces',
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                              height: 1.3,
-                            ),
-                          ),
-                          Text(
-                            'Already out there.',
-                            maxLines: 1,
-                            softWrap: false,
-                            style: TextStyle(
-                              fontFamily: 'Fraunces',
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              fontStyle: FontStyle.italic,
-                              color: Color(0xFFF4CE87),
-                              height: 1.3,
-                            ),
-                          ),
-                          SizedBox(height: 6),
-                          Text(
-                            'Swap the pieces you no longer reach for. No price tags attached.',
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: Color(0xFFEFEEE6),
-                              height: 1.2,
-                            ),
-                          ),
-                        ],
-                      ),
+              Material(
+                color: Colors.white.withValues(alpha: .13),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: widget.onUpdateLocation,
+                  child: const SizedBox.square(
+                    dimension: 40,
+                    child: Icon(
+                      Icons.location_on_outlined,
+                      color: Colors.white,
+                      size: 21,
                     ),
                   ),
                 ),
               ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: InkWell(
+                  onTap: widget.onUpdateLocation,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              location?.isNotEmpty == true
+                                  ? location!
+                                  : 'Your location',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (widget.onUpdateLocation != null)
+                            const Icon(
+                              Icons.keyboard_arrow_down,
+                              size: 18,
+                              color: Colors.white,
+                            ),
+                        ],
+                      ),
+                      const Text(
+                        'Discover near you',
+                        style: TextStyle(
+                          color: Color(0xFFE7C8CA),
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (widget.onOpenProfile != null)
+                Material(
+                  color: const Color(0xFFF8E8E8),
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: widget.onOpenProfile,
+                    child: CircleAvatar(
+                      radius: 20,
+                      backgroundColor: const Color(0xFFF8E8E8),
+                      backgroundImage: photo != null && photo.isNotEmpty
+                          ? NetworkImage(photo)
+                          : null,
+                      child: photo == null || photo.isEmpty
+                          ? Text(
+                              name.isEmpty ? '•' : name[0].toUpperCase(),
+                              style: const TextStyle(
+                                fontFamily: 'Fraunces',
+                                fontWeight: FontWeight.bold,
+                                color: SwapifyColors.primary,
+                              ),
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
             ],
           ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 18,
-              height: 6,
-              decoration: BoxDecoration(
-                color: const Color(0xFF9E9766),
-                borderRadius: BorderRadius.circular(3),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _searchController,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _loadItems(),
+                  decoration: InputDecoration(
+                    hintText: 'Find your next favourite...',
+                    hintStyle: const TextStyle(
+                      fontSize: 13,
+                      color: SwapifyColors.muted,
+                    ),
+                    prefixIcon: const Icon(Icons.search, size: 20),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(30),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
               ),
+              const SizedBox(width: 10),
+              Material(
+                color: const Color(0xFFF5C45E),
+                shape: const CircleBorder(),
+                child: IconButton(
+                  onPressed: _showDiscoverFilters,
+                  icon: const Icon(Icons.tune),
+                  tooltip: 'Filter finds',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _discoverHero() {
+    const slides = [
+      (
+        'Your next favourite.',
+        'Already out there.',
+        'Swap the pieces you no longer reach for. No price tags attached.',
+        Color(0xFF9E9766),
+        Color(0xFFF4CE87),
+      ),
+      (
+        'Make room for',
+        'something lovely.',
+        'Give your pre-loved pieces a new story with someone nearby.',
+        Color(0xFF73141D),
+        Color(0xFFF4CE87),
+      ),
+      (
+        'Good clothes.',
+        'Better together.',
+        'Find a piece you love and make a thoughtful swap.',
+        Color(0xFFDAB56C),
+        Color(0xFF73141D),
+      ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 156,
+            child: PageView.builder(
+              controller: _bannerController,
+              itemCount: slides.length,
+              onPageChanged: (value) => setState(() => _bannerIndex = value),
+              itemBuilder: (context, index) {
+                final slide = slides[index];
+                return Container(
+                  width: double.infinity,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: slide.$4,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        right: -25,
+                        top: 19,
+                        child: Container(
+                          width: 150,
+                          height: 150,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: .10),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        right: 4,
+                        bottom: -3,
+                        child: SvgPicture.asset(
+                          'assets/images/discover/hero_mascot.svg',
+                          height: 132,
+                        ),
+                      ),
+                      Positioned(
+                        left: 16,
+                        top: 16,
+                        bottom: 16,
+                        right: 125,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: SizedBox(
+                            width: 202,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  slide.$1,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: const TextStyle(
+                                    fontFamily: 'Fraunces',
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                    height: 1.3,
+                                  ),
+                                ),
+                                Text(
+                                  slide.$2,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    fontFamily: 'Fraunces',
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    fontStyle: FontStyle.italic,
+                                    color: slide.$5,
+                                    height: 1.3,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  slide.$3,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: Color(0xFFEFEEE6),
+                                    height: 1.2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
-            const SizedBox(width: 6),
-            const CircleAvatar(radius: 3, backgroundColor: Color(0xFFD8D1D1)),
-            const SizedBox(width: 6),
-            const CircleAvatar(radius: 3, backgroundColor: Color(0xFFD8D1D1)),
-          ],
-        ),
-      ],
-    ),
-  );
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < slides.length; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    width: i == _bannerIndex ? 18 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: i == _bannerIndex
+                          ? const Color(0xFF9E9766)
+                          : const Color(0xFFD8D1D1),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _discoverListCallout() => Padding(
     padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
@@ -800,15 +947,27 @@ class CatalogPageState extends State<CatalogPage> {
   );
 
   Widget _discoverFilters() {
-    const categories = <(String, String, IconData)>[
-      ('', 'All', Icons.grid_view),
-      ('top', 'Tops', Icons.checkroom),
-      ('outerwear', 'Outerwear', Icons.dry_cleaning_outlined),
-      ('bottom', 'Bottoms', Icons.checkroom_outlined),
-      ('dress', 'Dresses', Icons.woman_outlined),
-      ('footwear', 'Shoes', Icons.directions_walk),
-      ('bag', 'Bags', Icons.shopping_bag_outlined),
-      ('accessory', 'Accessories', Icons.watch_outlined),
+    const categories = <(String, String, String?, Color, Color)>[
+      ('', 'All', null, Color(0xFFF9E6E6), Color(0xFF73141D)),
+      ('top', 'Tops', 'tops', Color(0xFFF9E6E6), Color(0xFFAE656B)),
+      (
+        'outerwear',
+        'Outerwear',
+        'outerwear',
+        Color(0xFFFCEDD1),
+        Color(0xFFB38B42),
+      ),
+      ('bottom', 'Bottoms', 'bottoms', Color(0xFFEFEEE6), Color(0xFF8D8966)),
+      ('dress', 'Dresses', 'dresses', Color(0xFFE0F2EA), Color(0xFF63A487)),
+      ('footwear', 'Shoes', 'shoes', Color(0xFFF9E6E6), Color(0xFFAE656B)),
+      ('bag', 'Bags', 'bags', Color(0xFFFCEDD1), Color(0xFFB38B42)),
+      (
+        'accessory',
+        'Accessories',
+        'accessories',
+        Color(0xFFEFEEE6),
+        Color(0xFF8D8966),
+      ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -835,36 +994,60 @@ class CatalogPageState extends State<CatalogPage> {
             itemBuilder: (context, i) {
               final category = categories[i];
               final selected = _category == category.$1;
-              return InkWell(
-                onTap: () {
-                  setState(() => _category = category.$1);
-                  _loadItems();
-                },
-                child: SizedBox(
-                  width: 64,
-                  child: Column(
-                    children: [
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundColor: selected
-                            ? SwapifyColors.primary
-                            : const Color(0xFFFAF1F1),
-                        child: Icon(
-                          category.$3,
-                          color: selected
-                              ? Colors.white
-                              : SwapifyColors.primary,
+              return SizedBox(
+                width: 64,
+                child: Column(
+                  children: [
+                    Material(
+                      color: selected ? SwapifyColors.primary : category.$4,
+                      shape: const CircleBorder(),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () {
+                          setState(() => _category = category.$1);
+                          _loadItems();
+                        },
+                        child: SizedBox.square(
+                          dimension: 52,
+                          child: Center(
+                            child: category.$3 == null
+                                ? Icon(
+                                    Icons.grid_view,
+                                    size: 23,
+                                    color: selected
+                                        ? Colors.white
+                                        : category.$5,
+                                  )
+                                : SvgPicture.asset(
+                                    'assets/images/onboarding/${category.$3}.svg',
+                                    width: 24,
+                                    height: 24,
+                                    colorFilter: ColorFilter.mode(
+                                      selected ? Colors.white : category.$5,
+                                      BlendMode.srcIn,
+                                    ),
+                                  ),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        category.$2,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      category.$2,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: selected
+                            ? SwapifyColors.primary
+                            : SwapifyColors.muted,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               );
             },
@@ -880,21 +1063,71 @@ class CatalogPageState extends State<CatalogPage> {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
-              DropdownButton<String>(
-                value: _sort,
-                underline: const SizedBox.shrink(),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'recommended',
-                    child: Text('Recommended'),
-                  ),
-                  DropdownMenuItem(value: 'newest', child: Text('Newest')),
-                ],
-                onChanged: (value) {
-                  if (value == null) return;
+              PopupMenuButton<String>(
+                tooltip: 'Sort finds',
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: const BorderSide(color: SwapifyColors.border),
+                ),
+                color: Colors.white,
+                offset: const Offset(0, 36),
+                onSelected: (value) {
                   setState(() => _sort = value);
                   _loadItems();
                 },
+                itemBuilder: (context) => [
+                  for (final option in [
+                    ('recommended', 'Recommended'),
+                    ('newest', 'Newest'),
+                  ])
+                    PopupMenuItem(
+                      value: option.$1,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              option.$2,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: option.$1 == _sort
+                                    ? SwapifyColors.primary
+                                    : SwapifyColors.text,
+                              ),
+                            ),
+                          ),
+                          if (option.$1 == _sort)
+                            const Icon(
+                              Icons.check,
+                              size: 18,
+                              color: SwapifyColors.primary,
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'Sort: ',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: SwapifyColors.muted,
+                        ),
+                      ),
+                      Text(
+                        _sort == 'newest' ? 'Newest' : 'Recommended',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Icon(Icons.keyboard_arrow_down, size: 18),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
@@ -925,6 +1158,7 @@ class CatalogPageState extends State<CatalogPage> {
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
+                runSpacing: 8,
                 children: [
                   for (final value in values)
                     ChoiceChip(
