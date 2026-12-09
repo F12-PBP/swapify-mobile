@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:swapify_mobile/core/theme/app_theme.dart';
+
 import 'chat_ui.dart';
 
 /// Header maroon halaman Messages (Figma 18 & 20).
@@ -84,10 +85,7 @@ class ChatBrandHeader extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (!compact) ...[
-                      const SizedBox(height: 14),
-                      _search(),
-                    ],
+                    if (!compact) ...[const SizedBox(height: 14), _search()],
                   ],
                 ),
               ),

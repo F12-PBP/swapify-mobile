@@ -7,10 +7,10 @@ import 'chat_repository.dart';
 import '/core/theme/app_theme.dart';
 import '/features/swaps/data/swap_repository.dart';
 import '/features/swaps/models/swap_request.dart';
+
 import 'package:flutter/services.dart';
 import 'package:swapify_mobile/features/chat/widgets/chat_time.dart';
 import 'package:swapify_mobile/features/chat/widgets/chat_ui.dart';
-
 
 class ChatRoomPage extends StatefulWidget {
   const ChatRoomPage({
@@ -282,7 +282,8 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
       }
     });
   }
-    static const _thumbFallback = Icon(
+
+  static const _thumbFallback = Icon(
     Icons.checkroom_rounded,
     size: 16,
     color: SwapifyColors.muted,
@@ -333,9 +334,12 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                   shape: const CircleBorder(),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
-                    onTap: widget.onBack ??
-                        () => Navigator.of(context, rootNavigator: true)
-                            .maybePop(),
+                    onTap:
+                        widget.onBack ??
+                        () => Navigator.of(
+                          context,
+                          rootNavigator: true,
+                        ).maybePop(),
                     child: const SizedBox.square(
                       dimension: 40,
                       child: Center(
@@ -651,8 +655,9 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     // Pesan menempel di bawah thread (Figma: justify-end, gap 10, padding 16).
     return LayoutBuilder(
       builder: (context, constraints) {
-        final minHeight =
-            constraints.maxHeight > 32 ? constraints.maxHeight - 32 : 0.0;
+        final minHeight = constraints.maxHeight > 32
+            ? constraints.maxHeight - 32
+            : 0.0;
 
         return SingleChildScrollView(
           controller: _scrollController,
@@ -679,23 +684,24 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   Widget _messageBubble(ChatMessage message) {
     final isMine = message.isMine;
     final clock = chatClock(message.sentAt);
-    final meta = isMine ? '$clock · ${message.isRead ? 'Read' : 'Sent'}' : clock;
+    final meta = isMine
+        ? '$clock · ${message.isRead ? 'Read' : 'Sent'}'
+        : clock;
 
     return Align(
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment:
-            isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        crossAxisAlignment: isMine
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
         children: [
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 280),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: isMine ? SwapifyColors.primary : SwapifyColors.surface,
-                border: isMine
-                    ? null
-                    : Border.all(color: SwapifyColors.border),
+                border: isMine ? null : Border.all(color: SwapifyColors.border),
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(18),
                   topRight: const Radius.circular(18),
@@ -704,8 +710,10 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                 ),
               ),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 child: Text(
                   message.text,
                   style: TextStyle(

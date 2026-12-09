@@ -98,24 +98,20 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Future<void> _openRoom(ChatRoom room) async {
-  await Navigator.of(context, rootNavigator: true).push<void>(
-    MaterialPageRoute<void>(
-      builder: (_) => ChatRoomPage(
-        api: widget.api,
-        room: room,
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ChatRoomPage(api: widget.api, room: room),
       ),
-    ),
-  );
+    );
 
-  if (mounted) {
-    await _loadRooms(showLoading: false);
+    if (mounted) {
+      await _loadRooms(showLoading: false);
+    }
   }
-}
 
+  bool get _compactHeader => !_loading && _error == null && _rooms.isEmpty;
 
-bool get _compactHeader => !_loading && _error == null && _rooms.isEmpty;
-
-@override
+  @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
@@ -174,7 +170,7 @@ bool get _compactHeader => !_loading && _error == null && _rooms.isEmpty;
       ),
     );
   }
-  
+
   Widget _errorState() => Center(
     child: Padding(
       padding: const EdgeInsets.all(24),
@@ -222,7 +218,11 @@ bool get _compactHeader => !_loading && _error == null && _rooms.isEmpty;
           Text(
             'No conversations yet',
             textAlign: TextAlign.center,
-            style: chatSerif(size: 24, height: 32, color: SwapifyColors.primary),
+            style: chatSerif(
+              size: 24,
+              height: 32,
+              color: SwapifyColors.primary,
+            ),
           ),
           const SizedBox(height: 12),
           const Text(
@@ -312,8 +312,9 @@ bool get _compactHeader => !_loading && _error == null && _rooms.isEmpty;
                           style: TextStyle(
                             fontSize: 14,
                             height: 20 / 14,
-                            fontWeight:
-                                unread ? FontWeight.w600 : FontWeight.w400,
+                            fontWeight: unread
+                                ? FontWeight.w600
+                                : FontWeight.w400,
                             color: unread
                                 ? SwapifyColors.text
                                 : SwapifyColors.muted,

@@ -55,7 +55,9 @@ class ChatRoom {
       unreadCount: _intValue(json['unread_count']),
       lastMessage: json['last_message']?.toString(),
       lastMessageAt: _dateValue(
-        json['last_message_at'] ?? json['last_message_time'] ?? json['updated_at'],
+        json['last_message_at'] ??
+            json['last_message_time'] ??
+            json['updated_at'],
       ),
     );
   }
