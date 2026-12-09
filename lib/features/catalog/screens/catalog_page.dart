@@ -53,6 +53,7 @@ class CatalogPageState extends State<CatalogPage> {
   final _bannerController = PageController();
   Timer? _bannerTimer;
   int _bannerIndex = 0;
+  bool _bannerDragging = false;
   String _category = '';
   String _size = '';
   String _condition = '';
@@ -78,6 +79,7 @@ class CatalogPageState extends State<CatalogPage> {
       if (!mounted ||
           !_showPublicView ||
           !_bannerController.hasClients ||
+          _bannerDragging ||
           MediaQuery.disableAnimationsOf(context)) {
         return;
       }
@@ -231,8 +233,9 @@ class CatalogPageState extends State<CatalogPage> {
   Future<void> openAddItem() => _addItem();
 
   Future<void> _addItem() async {
-    final created = await Navigator.of(context)
-        .push<Object?>(MaterialPageRoute(builder: (_) => _newItemForm()));
+    final created = await Navigator.of(
+      context,
+    ).push<Object?>(clothingFormRoute<Object?>(context, (_) => _newItemForm()));
     if (created == 'edit-location') {
       widget.onUpdateLocation?.call();
     }
@@ -282,14 +285,8 @@ class CatalogPageState extends State<CatalogPage> {
     if (_showPublicView) {
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
-          builder: (_) => DiscoverDetailPage(
-            api: widget.api,
-            item: item,
-            related: _items
-                .where((other) => other['uuid'] != item['uuid'])
-                .take(2)
-                .toList(),
-          ),
+          builder: (_) =>
+              DiscoverDetailPage(api: widget.api, item: item, related: _items),
         ),
       );
       return;
@@ -403,7 +400,16 @@ class CatalogPageState extends State<CatalogPage> {
                 controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
-                  SliverToBoxAdapter(child: _header(theme)),
+                  if (_showPublicView)
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _PinnedDiscoverHeader(
+                        height: _statusBarInset + 136,
+                        child: _header(theme),
+                      ),
+                    )
+                  else
+                    SliverToBoxAdapter(child: _header(theme)),
                   if (_showPublicView)
                     SliverToBoxAdapter(child: _discoverHero()),
                   if (_showPublicView)
@@ -767,99 +773,120 @@ class CatalogPageState extends State<CatalogPage> {
         children: [
           SizedBox(
             height: 156,
-            child: PageView.builder(
-              controller: _bannerController,
-              itemCount: slides.length,
-              onPageChanged: (value) => setState(() => _bannerIndex = value),
-              itemBuilder: (context, index) {
-                final slide = slides[index];
-                return Container(
-                  width: double.infinity,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: slide.$4,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        right: -25,
-                        top: 19,
-                        child: Container(
-                          width: 150,
-                          height: 150,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: .10),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        right: 4,
-                        bottom: -3,
-                        child: SvgPicture.asset(
-                          'assets/images/discover/hero_mascot.svg',
-                          height: 132,
-                        ),
-                      ),
-                      Positioned(
-                        left: 16,
-                        top: 16,
-                        bottom: 16,
-                        right: 125,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: SizedBox(
-                            width: 202,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  slide.$1,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: const TextStyle(
-                                    fontFamily: 'Fraunces',
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                    height: 1.3,
-                                  ),
-                                ),
-                                Text(
-                                  slide.$2,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: TextStyle(
-                                    fontFamily: 'Fraunces',
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                    fontStyle: FontStyle.italic,
-                                    color: slide.$5,
-                                    height: 1.3,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  slide.$3,
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    color: Color(0xFFEFEEE6),
-                                    height: 1.2,
-                                  ),
-                                ),
-                              ],
+            child: Listener(
+              onPointerDown: (_) => _bannerDragging = true,
+              onPointerUp: (_) => _bannerDragging = false,
+              onPointerCancel: (_) => _bannerDragging = false,
+              child: PageView.builder(
+                scrollBehavior: const MaterialScrollBehavior().copyWith(
+                  dragDevices: {
+                    PointerDeviceKind.touch,
+                    PointerDeviceKind.mouse,
+                    PointerDeviceKind.trackpad,
+                    PointerDeviceKind.stylus,
+                  },
+                ),
+                controller: _bannerController,
+                itemCount: slides.length,
+                onPageChanged: (value) => setState(() => _bannerIndex = value),
+                itemBuilder: (context, index) {
+                  final slide = slides[index];
+                  return Container(
+                    width: double.infinity,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: slide.$4,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Stack(
+                      children: [
+                        Positioned(
+                          right: -25,
+                          top: 19,
+                          child: Container(
+                            width: 150,
+                            height: 150,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white.withValues(alpha: .10),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+                        Positioned(
+                          right: index == 1 ? 8 : 4,
+                          bottom: index == 2 ? -10 : -3,
+                          child: index == 0
+                              ? SvgPicture.asset(
+                                  'assets/images/discover/hero_mascot.svg',
+                                  height: 132,
+                                )
+                              : Image.asset(
+                                  index == 1
+                                      ? 'assets/images/onboarding/mascot_shopping_haul.png'
+                                      : 'assets/images/onboarding/goodies_mascot.png',
+                                  height: index == 1 ? 132 : 144,
+                                  fit: BoxFit.contain,
+                                ),
+                        ),
+                        Positioned(
+                          left: 16,
+                          top: 16,
+                          bottom: 16,
+                          right: 125,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: SizedBox(
+                              width: 202,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    slide.$1,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: const TextStyle(
+                                      fontFamily: 'Fraunces',
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                  Text(
+                                    slide.$2,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: TextStyle(
+                                      fontFamily: 'Fraunces',
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                      fontStyle: FontStyle.italic,
+                                      color: slide.$5,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    slide.$3,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: Color(0xFFEFEEE6),
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ),
           ),
           const SizedBox(height: 10),
@@ -1917,3 +1944,22 @@ String _titleCase(String value) => value
           word.isEmpty ? word : '${word[0].toUpperCase()}${word.substring(1)}',
     )
     .join(' ');
+
+class _PinnedDiscoverHeader extends SliverPersistentHeaderDelegate {
+  const _PinnedDiscoverHeader({required this.height, required this.child});
+  final double height;
+  final Widget child;
+  @override
+  double get minExtent => height;
+  @override
+  double get maxExtent => height;
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => child;
+  @override
+  bool shouldRebuild(covariant _PinnedDiscoverHeader oldDelegate) =>
+      oldDelegate.height != height || oldDelegate.child != child;
+}

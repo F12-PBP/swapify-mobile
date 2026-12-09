@@ -109,7 +109,10 @@ class _ProposeSwapSheetState extends State<ProposeSwapSheet> {
 
   Future<void> _listNew() async {
     final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => ClothingFormPage(api: widget.api)),
+      clothingFormRoute<bool>(
+        context,
+        (_) => ClothingFormPage(api: widget.api),
+      ),
     );
     if (created == true && mounted) await _load();
   }

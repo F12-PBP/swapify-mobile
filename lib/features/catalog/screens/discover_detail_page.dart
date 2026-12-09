@@ -22,6 +22,13 @@ class DiscoverDetailPage extends StatefulWidget {
 
 class _DiscoverDetailPageState extends State<DiscoverDetailPage> {
   int _imageIndex = 0;
+  late final List<Map<String, dynamic>> _related =
+      (widget.related
+              .where((piece) => piece['uuid'] != widget.item['uuid'])
+              .toList()
+            ..shuffle())
+          .take(2)
+          .toList();
 
   @override
   Widget build(BuildContext context) {
@@ -219,53 +226,65 @@ class _DiscoverDetailPageState extends State<DiscoverDetailPage> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 10),
-                  if (methods.isEmpty)
-                    const Text('No methods listed')
-                  else
-                    for (final method in methods)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: SwapifyColors.border),
-                            borderRadius: BorderRadius.circular(16),
+                  for (final method in const ['meetup', 'delivery'])
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: methods.contains(method)
+                                ? SwapifyColors.primary.withValues(alpha: .35)
+                                : SwapifyColors.border,
                           ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.radio_button_unchecked,
-                                size: 20,
-                                color: SwapifyColors.text,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      method == 'meetup'
-                                          ? 'Meet nearby'
-                                          : 'Send a package',
+                          color: methods.contains(method)
+                              ? const Color(0xFFFBF6F6)
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              methods.contains(method)
+                                  ? Icons.check_circle
+                                  : Icons.radio_button_unchecked,
+                              size: 20,
+                              color: methods.contains(method)
+                                  ? SwapifyColors.primary
+                                  : SwapifyColors.muted,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    method == 'meetup'
+                                        ? 'Meet nearby'
+                                        : 'Send a package',
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    method == 'meetup'
+                                        ? (methods.contains(method)
+                                              ? 'Arrange a handover in a safe, public place.'
+                                              : 'Not offered for this piece.')
+                                        : (methods.contains(method)
+                                              ? 'Agree on delivery. Each partner covers their own shipping.'
+                                              : 'Not offered for this piece.'),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: SwapifyColors.muted,
                                     ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      method == 'meetup'
-                                          ? 'Arrange a handover in a safe, public place.'
-                                          : 'Agree on delivery. Each partner covers their own shipping.',
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: SwapifyColors.muted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
+                    ),
                   const SizedBox(height: 12),
                   Container(
                     width: double.infinity,
@@ -293,35 +312,46 @@ class _DiscoverDetailPageState extends State<DiscoverDetailPage> {
                       ],
                     ),
                   ),
-                  if (widget.related.isNotEmpty) ...[
+                  if (_related.isNotEmpty) ...[
                     const SizedBox(height: 24),
-                    Text(
-                      'More lovely ones',
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(color: SwapifyColors.primary),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'More lovely ones',
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(color: SwapifyColors.primary),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('See more'),
+                              SizedBox(width: 4),
+                              Icon(Icons.arrow_forward, size: 16),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 14),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (var i = 0; i < widget.related.length; i++) ...[
+                        for (var i = 0; i < _related.length; i++) ...[
                           if (i > 0) const SizedBox(width: 12),
                           Expanded(
                             child: _RelatedPiece(
-                              item: widget.related[i],
+                              item: _related[i],
                               onTap: () =>
                                   Navigator.of(context).pushReplacement(
                                     MaterialPageRoute<void>(
                                       builder: (_) => DiscoverDetailPage(
                                         api: widget.api,
-                                        item: widget.related[i],
-                                        related: [
-                                          widget.item,
-                                          ...widget.related.where(
-                                            (piece) =>
-                                                piece != widget.related[i],
-                                          ),
-                                        ].take(2).toList(),
+                                        item: _related[i],
+                                        related: widget.related,
                                       ),
                                     ),
                                   ),

@@ -3,8 +3,29 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
+import 'package:swapify_mobile/core/motion/app_motion.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
 import 'package:swapify_mobile/core/widgets/app_snackbar.dart';
+
+PageRoute<T> clothingFormRoute<T>(BuildContext context, WidgetBuilder builder) {
+  final duration = AppMotion.duration(
+    context,
+    const Duration(milliseconds: 300),
+  );
+  return PageRouteBuilder<T>(
+    transitionDuration: duration,
+    reverseTransitionDuration: duration,
+    pageBuilder: (context, animation, secondaryAnimation) => builder(context),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+        SlideTransition(
+          position: Tween(
+            begin: const Offset(0, 1),
+            end: Offset.zero,
+          ).chain(CurveTween(curve: AppMotion.curve)).animate(animation),
+          child: child,
+        ),
+  );
+}
 
 class ClothingFormPage extends StatefulWidget {
   const ClothingFormPage({
