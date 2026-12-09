@@ -39,7 +39,7 @@ class _NavigationShellState extends State<NavigationShell> {
       profileNameBuilder: () => widget.session.profile?.displayName,
       profilePhotoBuilder: () => widget.session.profile?.photoUrl,
     ),
-    SwapsPage(api: widget.session.api, onOpenActivity: _openActivity),
+    SwapsPage(api: widget.session.api),
     ChatPage(
       api: widget.session.api,
       onDiscover: () => setState(() => _selectedIndex = 0),
