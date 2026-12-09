@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../core/navigation/navigation_shell.dart';
 import '../../core/motion/app_motion.dart';
+import '../../core/motion/page_motion.dart';
 import '../catalog/screens/clothing_form_page.dart';
 import '../profile/profile_forms.dart';
 import 'auth_page.dart';
+import 'auth_widgets.dart' show darkRed;
 import 'session_controller.dart';
 import 'setup_complete_page.dart';
 
@@ -24,14 +26,34 @@ class _SessionGateState extends State<SessionGate> {
     widget.session.initialize();
   }
 
+  /// Screens drawn as a red header over a white sheet. They swap like a
+  /// drawer (see [PageMotion]); every other screen cross-fades.
+  static const _sheetScreens = {'auth', 'onboarding', 'setup-complete'};
+
+  static Widget _transition(Widget child, Animation<double> animation) {
+    final key = child.key;
+    return key is ValueKey<String> && _sheetScreens.contains(key.value)
+        ? PageMotion.transition(child, animation)
+      : FadeTransition(
+          opacity: animation.drive(
+            CurveTween(curve: const Interval(0, .6, curve: Curves.easeOut)),
+          ),
+          child: child,
+        );
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.session,
-    builder: (context, _) => AnimatedSwitcher(
-      duration: AppMotion.duration(context, AppMotion.transition),
-      switchInCurve: AppMotion.curve,
-      switchOutCurve: Curves.easeIn,
-      child: _screen(),
+    builder: (context, _) => ColoredBox(
+      color: darkRed,
+      child: AnimatedSwitcher(
+        duration: AppMotion.duration(context, AppMotion.sheet),
+        switchInCurve: Curves.linear,
+        switchOutCurve: Curves.linear,
+        transitionBuilder: _transition,
+        child: _screen(),
+      ),
     ),
   );
 

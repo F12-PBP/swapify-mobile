@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -212,64 +214,108 @@ class DesignButton extends StatelessWidget {
 }
 
 class MascotBackdrop extends StatelessWidget {
-  const MascotBackdrop({super.key, required this.child, this.complete = false});
+  const MascotBackdrop({
+    super.key,
+    required this.child,
+    this.complete = false,
+    this.phase = 0,
+    this.loop = 0,
+  });
   final Widget child;
   final bool complete;
 
+  /// Where the mascot is in its motion loop (0→1). The glow breathes, the
+  /// dashed ring turns a little and the dots drift with it; at 0 everything
+  /// sits in its resting place.
+  final double phase;
+
+  /// Finished loops, so the ring keeps turning from where it stopped.
+  final int loop;
+
   @override
-  Widget build(BuildContext context) => FittedBox(
-    fit: BoxFit.scaleDown,
-    child: SizedBox(
-      width: 360,
-      height: 360,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          SvgPicture.asset(
-            'assets/images/auth/${complete ? 'complete' : 'welcome'}_circle.svg',
-            width: 300,
-            height: 300,
-          ),
-          Opacity(
-            opacity: .5,
-            child: Image.asset(
-              'assets/images/auth/${complete ? 'complete' : 'welcome'}_ring.png',
-              width: 360,
-              height: 360,
-            ),
-          ),
-          if (!complete) ...[
-            Positioned(
-              left: 25,
-              top: 70,
+  Widget build(BuildContext context) {
+    final t = phase;
+    // Both are 0 with no speed at the start and end of a loop, so the short
+    // rest between loops looks like a natural pause.
+    final breath = (1 - math.cos(2 * math.pi * t)) / 2;
+    final sway = math.sin(2 * math.pi * t) * breath;
+    final turn =
+        (loop % 30 + Curves.easeInOutSine.transform(t)) * 12 * math.pi / 180;
+    Widget drift(Offset offset, Widget child) =>
+        Transform.translate(offset: offset, child: child);
+
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SizedBox(
+        width: 360,
+        height: 360,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Transform.scale(
+              scale: 1 + .03 * breath,
               child: SvgPicture.asset(
-                'assets/images/auth/welcome_dot_1.svg',
-                width: 14,
-                height: 14,
+                'assets/images/auth/${complete ? 'complete' : 'welcome'}_circle.svg',
+                width: 300,
+                height: 300,
               ),
             ),
-            Positioned(
-              right: 35,
-              bottom: 100,
-              child: SvgPicture.asset(
-                'assets/images/auth/welcome_dot_2.svg',
-                width: 10,
-                height: 10,
+            Transform.rotate(
+              angle: turn,
+              child: Opacity(
+                opacity: .5,
+                child: Image.asset(
+                  'assets/images/auth/${complete ? 'complete' : 'welcome'}_ring.png',
+                  width: 360,
+                  height: 360,
+                ),
               ),
             ),
-            Positioned(
-              right: -15,
-              top: 20,
-              child: SvgPicture.asset(
-                'assets/images/auth/welcome_dot_3.svg',
-                width: 70,
-                height: 70,
+            if (!complete) ...[
+              Positioned(
+                left: 25,
+                top: 70,
+                child: drift(
+                  Offset(3 * sway, -10 * breath),
+                  SvgPicture.asset(
+                    'assets/images/auth/welcome_dot_1.svg',
+                    width: 14,
+                    height: 14,
+                  ),
+                ),
               ),
-            ),
+              Positioned(
+                right: 35,
+                bottom: 100,
+                child: drift(
+                  Offset(-6 * sway, 6 * breath),
+                  SvgPicture.asset(
+                    'assets/images/auth/welcome_dot_2.svg',
+                    width: 10,
+                    height: 10,
+                  ),
+                ),
+              ),
+              Positioned(
+                right: -15,
+                top: 20,
+                child: drift(
+                  Offset(-4 * breath, 8 * sway),
+                  Transform.scale(
+                    scale: 1 + .08 * breath,
+                    child: SvgPicture.asset(
+                      'assets/images/auth/welcome_dot_3.svg',
+                      width: 70,
+                      height: 70,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            child,
           ],
-          child,
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

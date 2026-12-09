@@ -7,6 +7,7 @@ import '../catalog/screens/catalog_page.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/motion/app_motion.dart';
+import '../../core/motion/page_motion.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/swapy/swapy_motion.dart';
 import '../../core/widgets/swapy/swapy_poses.dart';
@@ -21,7 +22,9 @@ class AuthPage extends StatefulWidget {
 }
 
 class _AuthPageState extends State<AuthPage> {
-  final form = GlobalKey<FormState>();
+  // Replaced each time the form opens: the old form may still be on screen,
+  // sliding away, while the new one slides in, and they can't share a key.
+  var form = GlobalKey<FormState>();
   final username = TextEditingController(),
       name = TextEditingController(),
       password = TextEditingController(),
@@ -85,19 +88,26 @@ class _AuthPageState extends State<AuthPage> {
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: SystemUiOverlayStyle.light,
-    child: AnimatedSwitcher(
-      duration: AppMotion.duration(context, AppMotion.transition),
-      switchInCurve: AppMotion.curve,
-      switchOutCurve: Curves.easeIn,
-      child: welcome
+    child: ColoredBox(
+      // Both screens are see-through while they swap: the hero fades and
+      // the white sheet sinks or rises like a drawer over this red.
+      color: PageMotion.background(context, darkRed),
+      child: AnimatedSwitcher(
+        duration: AppMotion.duration(context, AppMotion.sheet),
+        switchInCurve: Curves.linear,
+        switchOutCurve: Curves.linear,
+        transitionBuilder: PageMotion.transition,
+        child: welcome
           ? WelcomePage(
               key: const ValueKey('welcome'),
               api: widget.session.api,
               onSignIn: () => setState(() {
+                form = GlobalKey<FormState>();
                 welcome = false;
                 register = false;
               }),
               onRegister: () => setState(() {
+                form = GlobalKey<FormState>();
                 welcome = false;
                 register = true;
               }),
@@ -106,11 +116,12 @@ class _AuthPageState extends State<AuthPage> {
               key: const ValueKey('auth'),
               child: _buildForm(context),
             ),
+      ),
     ),
   );
 
   Widget _buildForm(BuildContext context) => Scaffold(
-    backgroundColor: darkRed,
+    backgroundColor: Colors.transparent,
     body: SafeArea(
       bottom: false,
       child: Center(
@@ -127,7 +138,8 @@ class _AuthPageState extends State<AuthPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _AuthHero(
+                        PageFade(
+                          child: _AuthHero(
                           register: register,
                           onBack: busy
                               ? null
@@ -137,7 +149,13 @@ class _AuthPageState extends State<AuthPage> {
                                 }),
                           onExplore: () =>
                               _openExplore(context, widget.session.api),
+                          ),
                         ),
+                        Expanded(
+                          child: PageSheet(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
                         Container(
                           padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
                           decoration: const BoxDecoration(
@@ -310,6 +328,10 @@ class _AuthPageState extends State<AuthPage> {
                           ),
                         ),
                         const Expanded(child: ColoredBox(color: Colors.white)),
+                              ],
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -459,7 +481,7 @@ class WelcomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: darkRed,
+    backgroundColor: PageMotion.background(context, darkRed),
     body: SafeArea(
       bottom: false,
       child: Center(
@@ -472,7 +494,8 @@ class WelcomePage extends StatelessWidget {
                 child: IntrinsicHeight(
                   child: Column(
                     children: [
-                      Padding(
+                      PageFade(
+                        child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 20,
                           vertical: 8,
@@ -532,21 +555,30 @@ class WelcomePage extends StatelessWidget {
                             ),
                           ],
                         ),
+                        ),
                       ),
-                      const Expanded(
-                        child: Center(
-                          child: MascotBackdrop(
+                      Expanded(
+                        child: PageFade(
+                          child: Center(
                             child: SwapyMotion(
                               pose: SwapyPoses.welcome,
                               width: 259.2,
                               height: 280.8,
                               style: SwapyMotionStyle.bounce,
-                              mascotKey: ValueKey('welcome-mascot'),
+                              mascotKey: const ValueKey('welcome-mascot'),
+                              // The backdrop drifts in time with Swapy's hop.
+                              backdropBuilder: (context, phase, loop, mascot) =>
+                                  MascotBackdrop(
+                                    phase: phase,
+                                    loop: loop,
+                                    child: mascot,
+                                  ),
                             ),
                           ),
                         ),
                       ),
-                      Container(
+                      PageSheet(
+                        child: Container(
                         width: double.infinity,
                         padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
                         decoration: const BoxDecoration(
@@ -603,6 +635,7 @@ class WelcomePage extends StatelessWidget {
                               outline: true,
                             ),
                           ],
+                        ),
                         ),
                       ),
                     ],

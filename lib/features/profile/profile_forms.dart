@@ -8,6 +8,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../auth/auth_widgets.dart';
 import '../../core/motion/app_motion.dart';
+import '../../core/motion/page_motion.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/swapy/swapy_motion.dart';
 import '../../core/widgets/swapy/swapy_poses.dart';
@@ -31,14 +32,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
   void changeStep(int next) {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => step = next);
-    final duration = AppMotion.duration(context, AppMotion.transition);
+    final duration = AppMotion.duration(context, AppMotion.page);
     if (duration == Duration.zero) {
       _pages.jumpToPage(next - 1);
     } else {
       _pages.animateToPage(
         next - 1,
         duration: duration,
-        curve: AppMotion.curve,
+        curve: AppMotion.pageCurve,
       );
     }
   }
@@ -53,7 +54,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: SystemUiOverlayStyle.light,
     child: Scaffold(
-      backgroundColor: darkRed,
+      backgroundColor: PageMotion.background(context, darkRed),
       body: SafeArea(
         bottom: false,
         child: Center(
@@ -61,14 +62,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
             constraints: const BoxConstraints(maxWidth: 430),
             child: Column(
               children: [
-                _OnboardingHeader(
-                  session: widget.session,
-                  step: step,
-                  busy: busy,
-                  onBack: step > 1 ? () => changeStep(step - 1) : null,
+                PageFade(
+                  child: _OnboardingHeader(
+                    session: widget.session,
+                    step: step,
+                    busy: busy,
+                    onBack: step > 1 ? () => changeStep(step - 1) : null,
+                  ),
                 ),
                 Expanded(
-                  child: Container(
+                  child: PageSheet(
+                    child: Container(
                     decoration: const BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.vertical(
@@ -100,6 +104,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           ),
                       ],
                     ),
+                  ),
                   ),
                 ),
               ],
@@ -140,6 +145,7 @@ class _OnboardingHeader extends StatelessWidget {
       2 => SwapyPoses.onboardingLocation,
       _ => SwapyPoses.onboardingStyle,
     };
+    final pageDuration = AppMotion.duration(context, AppMotion.page);
     return ClipRect(
       child: Stack(
         children: [
@@ -241,11 +247,8 @@ class _OnboardingHeader extends StatelessWidget {
                     3,
                     (i) => Expanded(
                       child: AnimatedContainer(
-                        duration: AppMotion.duration(
-                          context,
-                          AppMotion.transition,
-                        ),
-                        curve: AppMotion.curve,
+                        duration: AppMotion.duration(context, AppMotion.page),
+                        curve: AppMotion.pageCurve,
                         height: 4,
                         margin: EdgeInsets.only(right: i == 2 ? 0 : 6),
                         decoration: BoxDecoration(
@@ -263,8 +266,46 @@ class _OnboardingHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
-                      child: Column(
+                      // The copy for the next step rises in as the old one
+                      // fades, and the header eases to its new height.
+                      child: AnimatedSize(
+                        duration: pageDuration,
+                        curve: AppMotion.pageCurve,
+                        alignment: Alignment.topLeft,
+                        child: AnimatedSwitcher(
+                          duration: pageDuration,
+                          switchInCurve: const Interval(
+                            .35,
+                            1,
+                            curve: Curves.easeOutCubic,
+                          ),
+                          switchOutCurve: const Interval(
+                            0,
+                            .4,
+                            curve: Curves.easeInCubic,
+                          ),
+                          layoutBuilder: (current, previous) => Stack(
+                            alignment: Alignment.topLeft,
+                            children: [
+                              ...previous,
+                              if (current != null) current,
+                            ],
+                          ),
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(
+                                opacity: animation,
+                                child: SlideTransition(
+                                  position: Tween(
+                                    begin: const Offset(0, .12),
+                                    end: Offset.zero,
+                                  ).animate(animation),
+                                  child: child,
+                                ),
+                              ),
+                          child: Column(
+                        key: ValueKey(step),
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
                             title,
@@ -287,16 +328,38 @@ class _OnboardingHeader extends StatelessWidget {
                           ),
                         ],
                       ),
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 8),
-                    SwapyMotion(
-                      key: ValueKey(step),
-                      pose: artwork,
-                      width: 110,
-                      height: 120,
-                      style: step == 2
-                          ? SwapyMotionStyle.drive
-                          : SwapyMotionStyle.float,
+                    AnimatedSwitcher(
+                      duration: pageDuration,
+                      switchInCurve: const Interval(
+                        .3,
+                        1,
+                        curve: Curves.easeOutCubic,
+                      ),
+                      switchOutCurve: const Interval(
+                        0,
+                        .4,
+                        curve: Curves.easeInCubic,
+                      ),
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: Tween(begin: .8, end: 1.0).animate(animation),
+                          child: child,
+                        ),
+                      ),
+                      child: SwapyMotion(
+                        key: ValueKey(step),
+                        pose: artwork,
+                        width: 110,
+                        height: 120,
+                        style: step == 2
+                            ? SwapyMotionStyle.drive
+                            : SwapyMotionStyle.float,
+                      ),
                     ),
                   ],
                 ),

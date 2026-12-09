@@ -33,6 +33,7 @@ class SwapyMotion extends StatefulWidget {
     required this.height,
     this.style = SwapyMotionStyle.float,
     this.mascotKey,
+    this.backdropBuilder,
   });
 
   final SwapyPose pose;
@@ -42,6 +43,19 @@ class SwapyMotion extends StatefulWidget {
 
   /// Key for the moving body layer, e.g. to follow Swapy in tests.
   final Key? mascotKey;
+
+  /// Builds a backdrop around Swapy that moves in step with the loop.
+  ///
+  /// [phase] runs 0→1 over each loop (0 during the rest) and [loop] counts
+  /// finished loops, so slow drifts can carry on from one loop to the next.
+  /// Sharing Swapy's loop keeps the backdrop resting whenever Swapy rests.
+  final Widget Function(
+    BuildContext context,
+    double phase,
+    int loop,
+    Widget mascot,
+  )?
+  backdropBuilder;
 
   @override
   State<SwapyMotion> createState() => _SwapyMotionState();
@@ -66,6 +80,7 @@ class _SwapyMotionState extends State<SwapyMotion>
   Timer? _blinkTimer;
   bool _started = false;
   bool _reduced = false;
+  int _loop = 0;
 
   static Duration _cycleDuration(SwapyMotionStyle style) => switch (style) {
     SwapyMotionStyle.bounce => const Duration(milliseconds: 1600),
@@ -118,6 +133,7 @@ class _SwapyMotionState extends State<SwapyMotion>
   void _stop() {
     _restTimer?.cancel();
     _blinkTimer?.cancel();
+    _loop = 0;
     _cycle
       ..stop()
       ..value = 0;
@@ -128,6 +144,7 @@ class _SwapyMotionState extends State<SwapyMotion>
 
   void _onCycleStatus(AnimationStatus status) {
     if (status != AnimationStatus.completed || _reduced) return;
+    _loop++;
     // A short rest between loops keeps the motion calm.
     _restTimer?.cancel();
     _restTimer = Timer(_rest, () {
@@ -179,16 +196,16 @@ class _SwapyMotionState extends State<SwapyMotion>
     final height = pose.size.height * scale;
 
     return RepaintBoundary(
-      child: SizedBox.fromSize(
-        size: size,
-        child: AnimatedBuilder(
-          animation: _ticks,
-          builder: (context, _) {
-            final m = _MotionFrame.of(widget.style, _cycle.value, height);
-            final openness = _blink.isAnimating
-                ? 1 - .9 * math.sin(math.pi * _blink.value)
-                : 1.0;
-            return Stack(
+      child: AnimatedBuilder(
+        animation: _ticks,
+        builder: (context, _) {
+          final m = _MotionFrame.of(widget.style, _cycle.value, height);
+          final openness = _blink.isAnimating
+              ? 1 - .9 * math.sin(math.pi * _blink.value)
+              : 1.0;
+          final mascot = SizedBox.fromSize(
+            size: size,
+            child: Stack(
               clipBehavior: Clip.none,
               children: [
                 Positioned.fill(
@@ -233,9 +250,13 @@ class _SwapyMotionState extends State<SwapyMotion>
                   ),
                 ),
               ],
-            );
-          },
-        ),
+            ),
+          );
+          final backdrop = widget.backdropBuilder;
+          return backdrop == null
+              ? mascot
+              : backdrop(context, _cycle.value, _loop, mascot);
+        },
       ),
     );
   }

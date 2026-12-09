@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/motion/page_motion.dart';
 import '../../core/widgets/swapy/swapy_celebration.dart';
 import 'auth_widgets.dart';
 
@@ -19,7 +20,7 @@ class SetupCompletePage extends StatelessWidget {
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
     value: SystemUiOverlayStyle.light,
     child: Scaffold(
-      backgroundColor: darkRed,
+      backgroundColor: PageMotion.background(context, darkRed),
       body: SafeArea(
         bottom: false,
         child: Center(
@@ -34,18 +35,21 @@ class SetupCompletePage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const Expanded(
-                          child: Center(
-                            child: MascotBackdrop(
-                              complete: true,
-                              child: SwapyCelebration(
-                                width: 290,
-                                showBackdrop: false,
-                                onDark: true,
+                          child: PageFade(
+                            child: Center(
+                              child: MascotBackdrop(
+                                complete: true,
+                                child: SwapyCelebration(
+                                  width: 290,
+                                  showBackdrop: false,
+                                  onDark: true,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                        Container(
+                        PageSheet(
+                          child: Container(
                           padding: const EdgeInsets.fromLTRB(20, 28, 20, 40),
                           decoration: const BoxDecoration(
                             color: Colors.white,
@@ -88,6 +92,7 @@ class SetupCompletePage extends StatelessWidget {
                                 outline: true,
                               ),
                             ],
+                          ),
                           ),
                         ),
                       ],

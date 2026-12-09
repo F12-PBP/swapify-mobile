@@ -7,6 +7,19 @@ abstract final class AppMotion {
   static const transition = Duration(milliseconds: 220);
   static const curve = Curves.easeOutCubic;
 
+  /// Softer, longer movement for onboarding steps.
+  static const page = Duration(milliseconds: 520);
+  static const pageCurve = Curves.easeInOutCubic;
+
+  /// Whole-screen switches, where a sheet rises like a drawer.
+  static const sheet = Duration(milliseconds: 560);
+
+  /// Decelerating entry, like a drawer settling into place.
+  static const enter = Cubic(.2, 0, 0, 1);
+
+  /// Accelerating exit (applied in time, not reversed).
+  static const exit = Cubic(.3, 0, .8, .15);
+
   static bool reduced(BuildContext context) =>
       (MediaQuery.maybeOf(context)?.disableAnimations ?? false) ||
       (_MotionScope.maybeOf(context) ??
