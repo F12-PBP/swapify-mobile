@@ -39,6 +39,37 @@ class SwapRepository {
     return _parse(body['swap_request']);
   }
 
+  /// Every piece the signed-in person could offer right now.
+  Future<List<SwapPiece>> myAvailablePieces() async {
+    final pieces = <SwapPiece>[];
+    for (var page = 1; ; page++) {
+      final body = await api.request(
+        'GET',
+        'clothing/me/?status=available&page=$page',
+      );
+      for (final row in body['results'] as List) {
+        pieces.add(SwapPiece.fromJson(Map<String, dynamic>.from(row as Map)));
+      }
+      if (body['next'] == null) return pieces;
+    }
+  }
+
+  Future<SwapRequest> create({
+    required SwapPiece requested,
+    required SwapPiece offered,
+    required String message,
+  }) async => _parse(
+    await api.request(
+      'POST',
+      'swap-requests/',
+      data: {
+        'requested_clothing': requested.uuid,
+        'offered_clothing': offered.uuid,
+        'message': message,
+      },
+    ),
+  );
+
   Future<void> review(String transactionId, int rating, String comment) =>
       api.request(
         'POST',

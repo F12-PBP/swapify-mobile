@@ -210,13 +210,20 @@ void main() {
     await tester.tap(find.text('Rate & Review'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('4 stars'));
+    await tester.pump();
+    expect(find.text('Great swap!'), findsOneWidget);
+    await tester.tap(find.text('As described'));
+    await tester.tap(find.text('On time'));
     await tester.enterText(find.byType(TextField), ' Friendly! ');
     await tester.pump();
-    await tester.tap(find.text('Send review'));
+    await tester.tap(find.text('Share my review'));
     await tester.pumpAndSettle();
     final post = api.requests.singleWhere((r) => r.method == 'POST');
     expect(post.url.path, '/api/v1/transactions/tx/reviews/');
-    expect(jsonDecode(post.body), {'rating': 4, 'comment': 'Friendly!'});
+    expect(jsonDecode(post.body), {
+      'rating': 4,
+      'comment': 'On time · As described. Friendly!',
+    });
     expect(find.text('Rate & Review'), findsNothing);
     expect(find.text('Swap completed.'), findsOneWidget);
   });

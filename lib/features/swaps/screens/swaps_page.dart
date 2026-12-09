@@ -296,38 +296,12 @@ class _StatusFilter extends StatelessWidget {
       spacing: 8,
       children: [
         for (final status in [null, ...SwapStatus.values])
-          _chip(status, status == selected),
-      ],
-    ),
-  );
-
-  Widget _chip(SwapStatus? status, bool active) => Semantics(
-    button: true,
-    selected: active,
-    child: Material(
-      color: active ? SwapifyColors.primaryDark : SwapifyColors.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: StadiumBorder(
-        side: active
-            ? BorderSide.none
-            : const BorderSide(color: SwapifyColors.neutral60, width: 1.2),
-      ),
-      child: InkWell(
-        onTap: () => onSelected(status),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-          child: Text(
-            status?.label ?? 'All',
-            style: TextStyle(
-              fontSize: 16,
-              height: 1.5,
-              letterSpacing: 0,
-              fontWeight: FontWeight.w600,
-              color: active ? SwapifyColors.background : SwapifyColors.muted,
-            ),
+          SwapChip(
+            label: status?.label ?? 'All',
+            active: status == selected,
+            onTap: () => onSelected(status),
           ),
-        ),
-      ),
+      ],
     ),
   );
 }

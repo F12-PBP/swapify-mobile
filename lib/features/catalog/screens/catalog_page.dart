@@ -3,6 +3,7 @@ import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
 import 'package:swapify_mobile/core/widgets/app_snackbar.dart';
 import 'package:swapify_mobile/features/catalog/screens/clothing_form_page.dart';
+import 'package:swapify_mobile/features/swaps/widgets/propose_swap_sheet.dart';
 
 class CatalogPage extends StatefulWidget {
   const CatalogPage({
@@ -201,6 +202,8 @@ class _CatalogPageState extends State<CatalogPage> {
       }
     } else if (action == 'delete') {
       await _deleteItem(item);
+    } else if (action == 'swap') {
+      await proposeSwap(context, api: widget.api, item: item);
     }
   }
 
@@ -833,6 +836,12 @@ class _ClothingDetails extends StatelessWidget {
               methods.isEmpty ? 'No methods listed' : methods,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
+            if (!isMine && item['status'] == 'available') ...[
+              const SizedBox(height: 22),
+              ProposeSwapButton(
+                onPressed: () => Navigator.pop(context, 'swap'),
+              ),
+            ],
             if (isMine && item['status'] == 'available') ...[
               const SizedBox(height: 22),
               Row(

@@ -25,23 +25,36 @@ enum SwapAction { accept, reject, cancel }
 class SwapPiece {
   const SwapPiece({
     required this.name,
+    this.uuid = '',
+    this.owner = '',
     this.imageUrl = '',
     this.type = '',
     this.size = '',
     this.condition = '',
     this.status = '',
+    this.exchangeMethods = const [],
   });
 
   factory SwapPiece.fromJson(Map<String, dynamic> json) => SwapPiece(
     name: json['name']?.toString() ?? '',
+    uuid: json['uuid']?.toString() ?? '',
+    owner: json['owner']?.toString() ?? '',
     imageUrl: json['image_url']?.toString() ?? '',
     type: json['type']?.toString() ?? '',
     size: json['size']?.toString() ?? '',
     condition: json['condition']?.toString() ?? '',
     status: json['status']?.toString() ?? '',
+    exchangeMethods: [
+      for (final method in json['exchange_methods'] as List? ?? const [])
+        '$method',
+    ],
   );
 
   final String name;
+  final String uuid;
+
+  /// Username of the person who owns the piece.
+  final String owner;
   final String imageUrl;
   final String type;
   final String size;
@@ -49,6 +62,15 @@ class SwapPiece {
 
   /// `available`, `reserved` or `swapped`.
   final String status;
+
+  /// `meetup`, `delivery` or both. An empty list means both.
+  final List<String> exchangeMethods;
+
+  /// Whether the two pieces can change hands the same way.
+  bool sharesMethodWith(SwapPiece other) =>
+      exchangeMethods.isEmpty ||
+      other.exchangeMethods.isEmpty ||
+      exchangeMethods.any(other.exchangeMethods.contains);
 }
 
 /// One swap request, from the signed-in person's point of view.

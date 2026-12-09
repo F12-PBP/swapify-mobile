@@ -69,37 +69,14 @@ class _SwapDetailSheetState extends State<SwapDetailSheet> {
       Navigator.pop(context, (destination: destination, swap: _swap));
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: EdgeInsets.fromLTRB(
-      20,
-      10,
-      20,
-      34 + MediaQuery.paddingOf(context).bottom,
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 20,
-      children: [
-        const SwapSheetHandle(),
-        _header(),
-        _exchange(),
-        if (_swap.message.trim().isNotEmpty) _message(),
-        if (_error != null)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              _error!,
-              style: const TextStyle(
-                fontSize: 12,
-                height: 16 / 12,
-                color: SwapifyColors.danger,
-              ),
-            ),
-          ),
-        ?_actions(),
-      ],
-    ),
+  Widget build(BuildContext context) => SwapSheetBody(
+    children: [
+      _header(),
+      _exchange(),
+      if (_swap.message.trim().isNotEmpty) _message(),
+      if (_error != null) SwapErrorText(_error!),
+      ?_actions(),
+    ],
   );
 
   String get _subtitle {
@@ -109,55 +86,17 @@ class _SwapDetailSheetState extends State<SwapDetailSheet> {
     return '$who · ${fullSwapDate(_swap.createdAt)}';
   }
 
-  Widget _header() => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 12,
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 6,
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  'Swap Detail',
-                  style: swapHeading(
-                    24,
-                    lineHeight: 32,
-                    color: SwapifyColors.primary,
-                  ),
-                ),
-                SwapStatusBadge(status: _swap.status),
-              ],
-            ),
-            Text(
-              _subtitle,
-              style: const TextStyle(
-                fontSize: 12,
-                height: 16 / 12,
-                color: SwapifyColors.muted,
-              ),
-            ),
-          ],
-        ),
+  Widget _header() => SwapSheetHeader(
+    title: 'Swap Detail',
+    badge: SwapStatusBadge(status: _swap.status),
+    subtitle: Text(
+      _subtitle,
+      style: const TextStyle(
+        fontSize: 12,
+        height: 16 / 12,
+        color: SwapifyColors.muted,
       ),
-      IconButton(
-        onPressed: () => Navigator.pop(context),
-        tooltip: 'Close',
-        style: IconButton.styleFrom(
-          backgroundColor: SwapifyColors.neutral30,
-          fixedSize: const Size.square(36),
-          minimumSize: const Size.square(36),
-          padding: EdgeInsets.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        ),
-        icon: SvgPicture.asset('assets/images/swaps/close.svg', width: 18),
-      ),
-    ],
+    ),
   );
 
   Widget _exchange() => Row(
@@ -186,15 +125,7 @@ class _SwapDetailSheetState extends State<SwapDetailSheet> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 8,
     children: [
-      const Text(
-        'Message',
-        style: TextStyle(
-          fontSize: 14,
-          height: 20 / 14,
-          fontWeight: FontWeight.w600,
-          color: SwapifyColors.primaryDeep,
-        ),
-      ),
+      const Text('Message', style: swapSectionLabel),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(

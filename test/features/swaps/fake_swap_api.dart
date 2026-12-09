@@ -12,6 +12,13 @@ class FakeSwapApi {
   final List<http.Request> requests = [];
   final List<Map<String, dynamic>> chatRooms = [];
 
+  /// The signed-in person's available pieces, and everyone else's.
+  final List<Map<String, dynamic>> myPieces = [];
+  final List<Map<String, dynamic>> otherPieces = [];
+
+  /// When set, new requests are refused with this reason.
+  String? refusal;
+
   /// When set, every request is answered with this error.
   (int, String)? failure;
 
@@ -33,6 +40,16 @@ class FakeSwapApi {
     final parts = path.split('/').where((part) => part.isNotEmpty).toList();
     if (path == 'auth/csrf/') return _json({});
     if (path == '/chat/rooms/') return _json(chatRooms);
+    if (parts.first == 'clothing') {
+      final pieces = parts.contains('me') ? myPieces : otherPieces;
+      return _json({'count': pieces.length, 'next': null, 'results': pieces});
+    }
+    if (request.method == 'POST' && parts.length == 1) {
+      if (refusal != null) return _json({'detail': refusal!}, 400);
+      final swap = swapJson(role: 'sent');
+      swaps.add(swap);
+      return _json(swap, 201);
+    }
     if (parts.first == 'transactions') {
       swaps.firstWhere((s) => s['transaction'] == parts[1])['has_reviewed'] =
           true;
@@ -85,6 +102,22 @@ class FakeSwapApi {
     headers: {'content-type': 'application/json'},
   );
 }
+
+Map<String, dynamic> pieceJson(
+  String name, {
+  String owner = 'me',
+  List<String> methods = const ['meetup'],
+}) => {
+  'uuid': 'uuid-$name',
+  'owner': owner,
+  'name': name,
+  'image_url': '',
+  'type': 'top',
+  'size': 'M',
+  'condition': 'good',
+  'status': 'available',
+  'exchange_methods': methods,
+};
 
 Map<String, dynamic> swapJson({
   int id = 1,
