@@ -22,6 +22,9 @@ class NavigationShell extends StatefulWidget {
 }
 
 class _NavigationShellState extends State<NavigationShell> {
+  static const _swapsIndex = 1;
+  static const _activityIndex = 2;
+
   int _selectedIndex = 0;
 
   late final _pages = <Widget>[
@@ -30,7 +33,10 @@ class _NavigationShellState extends State<NavigationShell> {
       locationLabelBuilder: () => widget.session.profile?.city,
       onUpdateLocation: () => setState(() => _selectedIndex = 4),
     ),
-    const SwapsPage(),
+    SwapsPage(
+      api: widget.session.api,
+      onOpenActivity: () => setState(() => _selectedIndex = _activityIndex),
+    ),
     const TransactionsPage(),
     ChatPage(api: widget.session.api),
     ProfilePage(session: widget.session),
@@ -39,12 +45,14 @@ class _NavigationShellState extends State<NavigationShell> {
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: _selectedIndex == 0
-          ? const SystemUiOverlayStyle(statusBarColor: SwapifyColors.primary)
+      value: _selectedIndex == 0 || _selectedIndex == _swapsIndex
+          ? SystemUiOverlayStyle.light.copyWith(
+              statusBarColor: SwapifyColors.primary,
+            )
           : SystemUiOverlayStyle.dark,
       child: Scaffold(
         body: SafeArea(
-          top: _selectedIndex != 0,
+          top: false,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -74,7 +82,10 @@ class _NavigationShellState extends State<NavigationShell> {
                         curve: AppMotion.curve,
                         child: TickerMode(
                           enabled: index == _selectedIndex,
-                          child: _pages[index],
+                          child: SafeArea(
+                            top: index != 0 && index != _swapsIndex,
+                            child: _pages[index],
+                          ),
                         ),
                       ),
                     ),

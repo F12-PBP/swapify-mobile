@@ -71,6 +71,7 @@ flutter:
   assets:
     - assets/images/onboarding/
     - assets/images/profile/
+    - assets/images/swaps/
     - assets/images/transaction/
 
   fonts:
