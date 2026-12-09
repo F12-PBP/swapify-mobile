@@ -274,7 +274,7 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                           Text(
                             'Up to 3 photos · JPG, PNG, or WebP, max 5 MB each.',
                             style: theme.textTheme.bodySmall?.copyWith(
-                              fontSize: 9,
+                              fontSize: 11,
                               height: 1.2,
                             ),
                           ),
@@ -287,7 +287,7 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                           const SizedBox(height: 7),
                           TextFormField(
                             controller: _nameController,
-                            style: const TextStyle(fontSize: 11),
+                            style: const TextStyle(fontSize: 14),
                             maxLength: 150,
                             textCapitalization: TextCapitalization.sentences,
                             decoration: _fieldDecoration('Its name'),
@@ -305,26 +305,21 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                                   children: [
                                     _buildLabel('Category *'),
                                     const SizedBox(height: 7),
-                                    DropdownButtonFormField<String>(
-                                      initialValue: _type,
-                                      isExpanded: true,
-                                      style: const TextStyle(fontSize: 11),
-                                      decoration: _fieldDecoration('Select'),
-                                      items: _categories.entries
+                                    _selectionField(
+                                      value: _type,
+                                      hint: 'Select',
+                                      options: _categories.entries
                                           .map(
-                                            (entry) => DropdownMenuItem(
-                                              value: entry.key,
-                                              child: Text(entry.value),
-                                            ),
+                                            (entry) => (entry.key, entry.value),
                                           )
                                           .toList(),
-                                      onChanged: _isSubmitting
-                                          ? null
-                                          : (value) =>
-                                                setState(() => _type = value),
                                       validator: (value) => value == null
                                           ? 'Choose a category.'
                                           : null,
+                                      onChanged: (value) => setState(() {
+                                        _type = value;
+                                        _error = null;
+                                      }),
                                     ),
                                   ],
                                 ),
@@ -336,26 +331,22 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                                   children: [
                                     _buildLabel('Size *'),
                                     const SizedBox(height: 7),
-                                    DropdownButtonFormField<String>(
-                                      initialValue: _size,
-                                      isExpanded: true,
-                                      style: const TextStyle(fontSize: 11),
-                                      decoration: _fieldDecoration('Select'),
-                                      items: _sizes
+                                    _selectionField(
+                                      value: _size,
+                                      hint: 'Select',
+                                      options: _sizes
                                           .map(
-                                            (size) => DropdownMenuItem(
-                                              value: size,
-                                              child: Text(size.toUpperCase()),
-                                            ),
+                                            (size) =>
+                                                (size, size.toUpperCase()),
                                           )
                                           .toList(),
-                                      onChanged: _isSubmitting
-                                          ? null
-                                          : (value) =>
-                                                setState(() => _size = value),
                                       validator: (value) => value == null
                                           ? 'Choose a size.'
                                           : null,
+                                      onChanged: (value) => setState(() {
+                                        _size = value;
+                                        _error = null;
+                                      }),
                                     ),
                                   ],
                                 ),
@@ -365,26 +356,18 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                           const SizedBox(height: 14),
                           _buildLabel('Condition *'),
                           const SizedBox(height: 7),
-                          DropdownButtonFormField<String>(
-                            initialValue: _condition,
-                            isExpanded: true,
-                            style: const TextStyle(fontSize: 11),
-                            decoration: _fieldDecoration(
-                              'How has it been loved?',
-                            ),
-                            items: _conditions.entries
-                                .map(
-                                  (entry) => DropdownMenuItem(
-                                    value: entry.key,
-                                    child: Text(entry.value),
-                                  ),
-                                )
+                          _selectionField(
+                            value: _condition,
+                            hint: 'How has it been loved?',
+                            options: _conditions.entries
+                                .map((entry) => (entry.key, entry.value))
                                 .toList(),
-                            onChanged: _isSubmitting
-                                ? null
-                                : (value) => setState(() => _condition = value),
                             validator: (value) =>
                                 value == null ? 'Choose a condition.' : null,
+                            onChanged: (value) => setState(() {
+                              _condition = value;
+                              _error = null;
+                            }),
                           ),
                           const SizedBox(height: 12),
                           Container(
@@ -417,7 +400,7 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                                             child: Text(
                                               'A little guide to being honest',
                                               style: TextStyle(
-                                                fontSize: 10,
+                                                fontSize: 12,
                                                 fontWeight: FontWeight.w700,
                                               ),
                                             ),
@@ -425,11 +408,50 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                                         ],
                                       ),
                                       SizedBox(height: 4),
-                                      Text(
-                                        'New: unworn, with no signs of use.\nLike new: barely worn, no visible flaws.\nGood: gently worn, minor signs of use.\nWell loved: visible wear, still plenty of life left.',
-                                        style: TextStyle(
-                                          fontSize: 9,
-                                          height: 1.45,
+                                      Text.rich(
+                                        TextSpan(
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            height: 1.4,
+                                          ),
+                                          children: [
+                                            TextSpan(
+                                              text: 'New: ',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            const TextSpan(
+                                              text: 'unworn, with no signs of use.\n',
+                                            ),
+                                            const TextSpan(
+                                              text: 'Like new: ',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            const TextSpan(
+                                              text: 'barely worn, no visible flaws.\n',
+                                            ),
+                                            const TextSpan(
+                                              text: 'Good: ',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            const TextSpan(
+                                              text: 'gently worn, minor signs of use.\n',
+                                            ),
+                                            const TextSpan(
+                                              text: 'Well loved: ',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            const TextSpan(
+                                              text: 'visible wear, still plenty of life left.',
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ],
@@ -452,7 +474,7 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                           const SizedBox(height: 6),
                           TextFormField(
                             controller: _descriptionController,
-                            style: const TextStyle(fontSize: 11, height: 1.25),
+                            style: const TextStyle(fontSize: 14, height: 1.35),
                             minLines: 3,
                             maxLines: 5,
                             textCapitalization: TextCapitalization.sentences,
@@ -508,7 +530,7 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                                           ? 'Listed in ${widget.locationLabel}. Your exact address stays private.'
                                           : 'Your exact address stays private. Agree on a handover after matching.',
                                       style: const TextStyle(
-                                        fontSize: 9,
+                                        fontSize: 12,
                                         color: SwapifyColors.muted,
                                         height: 1.25,
                                       ),
@@ -520,7 +542,7 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                                       'Update',
                                       style: TextStyle(
                                         color: SwapifyColors.primary,
-                                        fontSize: 9,
+                                        fontSize: 11,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -547,7 +569,7 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                     ),
                     child: SizedBox(
                       width: double.infinity,
-                      height: 42,
+                      height: 52,
                       child: FilledButton(
                         onPressed: _isSubmitting ? null : _submit,
                         style: FilledButton.styleFrom(
@@ -617,7 +639,7 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(13),
             child: SizedBox(
-              height: 86,
+              height: 108,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -642,14 +664,14 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                             children: [
                               Icon(
                                 Icons.add_a_photo_outlined,
-                                size: 17,
+                                size: 22,
                                 color: SwapifyColors.primary,
                               ),
                               SizedBox(height: 4),
                               Text(
                                 'Add photo',
                                 style: TextStyle(
-                                  fontSize: 8,
+                                  fontSize: 11,
                                   color: SwapifyColors.primary,
                                 ),
                               ),
@@ -698,9 +720,8 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
     filled: true,
     fillColor: const Color(0xFFF7F4F4),
     counterText: '',
-    isDense: true,
-    hintStyle: const TextStyle(fontSize: 10, color: Color(0xFFAA9FA0)),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+    hintStyle: const TextStyle(fontSize: 14, color: Color(0xFFAA9FA0)),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(18),
       borderSide: BorderSide.none,
@@ -716,6 +737,152 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
     errorBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide(color: Theme.of(context).colorScheme.error),
+    ),
+  );
+
+  Widget _selectionField({
+    required String? value,
+    required String hint,
+    required List<(String, String)> options,
+    required String? Function(String?) validator,
+    required ValueChanged<String?> onChanged,
+  }) => FormField<String>(
+    initialValue: value,
+    validator: validator,
+    builder: (field) => LayoutBuilder(
+      builder: (context, constraints) {
+        final selectedLabels = options
+            .where((option) => option.$1 == field.value)
+            .map((option) => option.$2)
+            .toList();
+        final selectedLabel = selectedLabels.isEmpty
+            ? null
+            : selectedLabels.first;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            MenuAnchor(
+              style: MenuStyle(
+                backgroundColor: const WidgetStatePropertyAll(Colors.white),
+                elevation: const WidgetStatePropertyAll(8),
+                shadowColor: const WidgetStatePropertyAll(Colors.black12),
+                padding: const WidgetStatePropertyAll(
+                  EdgeInsets.symmetric(vertical: 8),
+                ),
+                shape: WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: SwapifyColors.border),
+                  ),
+                ),
+              ),
+              menuChildren: [
+                for (final option in options)
+                  SizedBox(
+                    width: constraints.maxWidth,
+                    child: MenuItemButton(
+                      onPressed: _isSubmitting
+                          ? null
+                          : () {
+                              field.didChange(option.$1);
+                              onChanged(option.$1);
+                            },
+                      style: MenuItemButton.styleFrom(
+                        foregroundColor: SwapifyColors.text,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        minimumSize: Size(constraints.maxWidth, 48),
+                        alignment: Alignment.centerLeft,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              option.$2,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: field.value == option.$1
+                                    ? SwapifyColors.primary
+                                    : SwapifyColors.text,
+                                fontWeight: field.value == option.$1
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                          if (field.value == option.$1)
+                            const Icon(
+                              Icons.check,
+                              size: 18,
+                              color: SwapifyColors.primary,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+              builder: (context, controller, child) => InkWell(
+                onTap: _isSubmitting
+                    ? null
+                    : () => controller.isOpen
+                          ? controller.close()
+                          : controller.open(),
+                borderRadius: BorderRadius.circular(24),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 50),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF7F4F4),
+                    borderRadius: BorderRadius.circular(24),
+                    border: field.hasError
+                        ? Border.all(color: Theme.of(context).colorScheme.error)
+                        : null,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          selectedLabel ?? hint,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: selectedLabel == null
+                                ? const Color(0xFFAA9FA0)
+                                : SwapifyColors.text,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        controller.isOpen
+                            ? Icons.keyboard_arrow_up
+                            : Icons.keyboard_arrow_down,
+                        size: 22,
+                        color: SwapifyColors.muted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (field.errorText != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 12, top: 5),
+                child: Text(
+                  field.errorText!,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     ),
   );
 
@@ -765,7 +932,7 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                     Text(
                       title,
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -773,7 +940,7 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        fontSize: 9,
+                        fontSize: 12,
                         color: SwapifyColors.muted,
                       ),
                     ),
@@ -789,7 +956,7 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
 
   Widget _buildLabel(String label) {
     const labelStyle = TextStyle(
-      fontSize: 10,
+      fontSize: 12,
       height: 1.2,
       fontWeight: FontWeight.w700,
       color: SwapifyColors.primary,

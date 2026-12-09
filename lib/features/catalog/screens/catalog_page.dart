@@ -378,17 +378,17 @@ class CatalogPageState extends State<CatalogPage> {
         constraints: const BoxConstraints(maxWidth: 390),
         child: Scaffold(
           backgroundColor: Colors.white,
-          floatingActionButton: _showPublicView
+          floatingActionButton: _showPublicView || _items.isEmpty
               ? null
               : FloatingActionButton(
                   onPressed: _addItem,
                   tooltip: 'Add a clothing item',
                   backgroundColor: SwapifyColors.primary,
                   foregroundColor: Colors.white,
+                  shape: const CircleBorder(),
                   child: const Icon(Icons.add, size: 30),
                 ),
-          floatingActionButtonLocation:
-              FloatingActionButtonLocation.centerFloat,
+          floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
           body: SafeArea(
             top: false,
             child: RefreshIndicator(
