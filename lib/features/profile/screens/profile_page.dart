@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -127,6 +128,7 @@ class _ProfilePageState extends State<ProfilePage> {
         appBar: AppBar(
           backgroundColor: darkRed,
           foregroundColor: Colors.white,
+          systemOverlayStyle: SystemUiOverlayStyle.light,
           automaticallyImplyLeading: false,
           centerTitle: true,
           title: const Text(
@@ -241,7 +243,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                                     width: 14,
                                                     height: 14,
                                                     child: SvgPicture.asset(
-                                                      'assets/images/profile/edit_photo.svg',
+                                                      'assets/images/profile/pencil_hero.svg',
                                                     ),
                                                   ),
                                           ),
@@ -402,10 +404,23 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        DesignButton(
-                          label: 'See My Wardrobe',
-                          outline: true,
-                          onPressed: _openWardrobe,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: DesignButton(
+                                label: 'Edit Location',
+                                outline: true,
+                                onPressed: () => _edit(FormMode.location),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: DesignButton(
+                                label: 'Edit Profile',
+                                onPressed: () => _edit(FormMode.details),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 24),
                         _SectionHeader(
@@ -574,6 +589,13 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                           child: Column(
                             children: [
+                              ListTile(
+                                leading: const Icon(Icons.checkroom_outlined),
+                                title: const Text('My wardrobe'),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: _openWardrobe,
+                              ),
+                              const Divider(height: 1),
                               ListTile(
                                 leading: const Icon(
                                   Icons.person_search_outlined,

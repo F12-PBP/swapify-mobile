@@ -1,14 +1,17 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../auth/auth_widgets.dart';
 import '../../core/motion/app_motion.dart';
+import '../../core/motion/page_motion.dart';
 import '../../core/widgets/app_snackbar.dart';
+import '../../core/widgets/swapy/swapy_motion.dart';
+import '../../core/widgets/swapy/swapy_poses.dart';
 
 import '../auth/auth_page.dart';
 import '../auth/session_controller.dart';
@@ -29,14 +32,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
   void changeStep(int next) {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => step = next);
-    final duration = AppMotion.duration(context, AppMotion.transition);
+    final duration = AppMotion.duration(context, AppMotion.page);
     if (duration == Duration.zero) {
       _pages.jumpToPage(next - 1);
     } else {
       _pages.animateToPage(
         next - 1,
         duration: duration,
-        curve: AppMotion.curve,
+        curve: AppMotion.pageCurve,
       );
     }
   }
@@ -48,43 +51,64 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 430),
-          child: Column(
-            children: [
-              _OnboardingHeader(
-                session: widget.session,
-                step: step,
-                busy: busy,
-                onBack: step > 1 ? () => changeStep(step - 1) : null,
-              ),
-              Expanded(
-                child: PageView(
-                  controller: _pages,
-                  physics: const NeverScrollableScrollPhysics(),
-                  children: [
-                    for (var index = 1; index <= 3; index++)
-                      ProfileForm(
-                        session: widget.session,
-                        mode: FormMode.values[index - 1],
-                        onboardingStep: index,
-                        showOnboardingHeader: false,
-                        onBusyChanged: (value) {
-                          if (mounted) setState(() => busy = value);
-                        },
-                        onBack: index > 1 ? () => changeStep(index - 1) : null,
-                        onSaved: () {
-                          if (index < 3 && step == index) changeStep(index + 1);
-                        },
-                      ),
-                  ],
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.light,
+    child: Scaffold(
+      backgroundColor: PageMotion.background(context, darkRed),
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 430),
+            child: Column(
+              children: [
+                PageFade(
+                  child: _OnboardingHeader(
+                    session: widget.session,
+                    step: step,
+                    busy: busy,
+                    onBack: step > 1 ? () => changeStep(step - 1) : null,
+                  ),
                 ),
-              ),
-            ],
+                Expanded(
+                  child: PageSheet(
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(28),
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: PageView(
+                        controller: _pages,
+                        physics: const NeverScrollableScrollPhysics(),
+                        children: [
+                          for (var index = 1; index <= 3; index++)
+                            ProfileForm(
+                              session: widget.session,
+                              mode: FormMode.values[index - 1],
+                              onboardingStep: index,
+                              showOnboardingHeader: false,
+                              onBusyChanged: (value) {
+                                if (mounted) setState(() => busy = value);
+                              },
+                              onBack: index > 1
+                                  ? () => changeStep(index - 1)
+                                  : null,
+                              onSaved: () {
+                                if (index < 3 && step == index) {
+                                  changeStep(index + 1);
+                                }
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -104,98 +128,245 @@ class _OnboardingHeader extends StatelessWidget {
   final VoidCallback? onBack;
   final bool busy;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            if (onBack != null)
-              IconButton(
-                onPressed: busy ? null : onBack,
-                icon: const Icon(Icons.arrow_back),
-                style: IconButton.styleFrom(backgroundColor: fieldFill),
-              )
-            else
-              const SizedBox(height: 40),
-            const Spacer(),
-            TextButton(
-              onPressed: busy
-                  ? null
-                  : () async {
-                      try {
-                        await session.logout();
-                      } catch (e) {
-                        if (context.mounted) {
-                          showAppMessage(
-                            context,
-                            e.toString(),
-                            kind: AppMessageKind.error,
-                          );
-                        }
-                      }
-                    },
-              child: const Text(
-                'Sign out',
-                style: TextStyle(color: mutedText, fontSize: 12),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: Text(
-                'Step $step of 3',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: darkRed,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            Flexible(
-              child: Text(
-                switch (FormMode.values[step - 1]) {
-                  FormMode.details => 'A little about you',
-                  FormMode.location => 'Your neighbourhood',
-                  FormMode.preferences => 'Your kind of style',
-                },
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.right,
-                style: const TextStyle(color: Color(0xff988385), fontSize: 12),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: List.generate(
-            3,
-            (i) => Expanded(
-              child: AnimatedContainer(
-                duration: AppMotion.duration(context, AppMotion.transition),
-                curve: AppMotion.curve,
-                height: 4,
-                margin: EdgeInsets.only(right: i == 2 ? 0 : 6),
-                decoration: BoxDecoration(
-                  color: i < step ? darkRed : const Color(0xffede8e8),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
+  Widget build(BuildContext context) {
+    final title = switch (step) {
+      1 => 'First, a little hello.',
+      2 => 'Good finds, closer to home.',
+      _ => 'What feels like you?',
+    };
+    final subtitle = switch (step) {
+      1 =>
+        'A familiar face and a few thoughtful words make for better exchanges.',
+      2 => 'Tell us your city so your community can find you. Your exact address is never shared.',
+      _ => 'Choose the pieces you love. You can always explore everything and change these later.',
+    };
+    final artwork = switch (step) {
+      1 => SwapyPoses.onboardingProfile,
+      2 => SwapyPoses.onboardingLocation,
+      _ => SwapyPoses.onboardingStyle,
+    };
+    final pageDuration = AppMotion.duration(context, AppMotion.page);
+    return ClipRect(
+      child: Stack(
+        children: [
+          Positioned(
+            right: -60,
+            top: -60,
+            child: SvgPicture.asset(
+              'assets/images/auth/deco_light.svg',
+              width: 220,
+              height: 220,
             ),
           ),
-        ),
-        const SizedBox(height: 20),
-      ],
-    ),
-  );
+          Positioned(
+            left: -30,
+            top: 170,
+            child: SvgPicture.asset(
+              'assets/images/auth/deco_dark.svg',
+              width: 90,
+              height: 90,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    if (onBack != null)
+                      IconButton(
+                        onPressed: busy ? null : onBack,
+                        icon: const Icon(Icons.arrow_back, color: Colors.white),
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.white24,
+                        ),
+                      )
+                    else
+                      const SizedBox(height: 40),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              try {
+                                await session.logout();
+                              } catch (e) {
+                                if (context.mounted) {
+                                  showAppMessage(
+                                    context,
+                                    e.toString(),
+                                    kind: AppMessageKind.error,
+                                  );
+                                }
+                              }
+                            },
+                      child: const Text(
+                        'Sign out',
+                        style: TextStyle(color: Colors.white, fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Step $step of 3',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xffefb646),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Flexible(
+                      child: Text(
+                        switch (step) {
+                          1 => 'A little about you',
+                          2 => 'Your neighbourhood',
+                          _ => 'Your kind of style',
+                        },
+                        textAlign: TextAlign.right,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xfff2c6c9),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: List.generate(
+                    3,
+                    (i) => Expanded(
+                      child: AnimatedContainer(
+                        duration: AppMotion.duration(context, AppMotion.page),
+                        curve: AppMotion.pageCurve,
+                        height: 4,
+                        margin: EdgeInsets.only(right: i == 2 ? 0 : 6),
+                        decoration: BoxDecoration(
+                          color: i < step
+                              ? const Color(0xffefb646)
+                              : const Color(0xff4e1016),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      // The copy for the next step rises in as the old one
+                      // fades, and the header eases to its new height.
+                      child: AnimatedSize(
+                        duration: pageDuration,
+                        curve: AppMotion.pageCurve,
+                        alignment: Alignment.topLeft,
+                        child: AnimatedSwitcher(
+                          duration: pageDuration,
+                          switchInCurve: const Interval(
+                            .35,
+                            1,
+                            curve: Curves.easeOutCubic,
+                          ),
+                          switchOutCurve: const Interval(
+                            0,
+                            .4,
+                            curve: Curves.easeInCubic,
+                          ),
+                          layoutBuilder: (current, previous) => Stack(
+                            alignment: Alignment.topLeft,
+                            children: [...previous, ?current],
+                          ),
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(
+                                opacity: animation,
+                                child: SlideTransition(
+                                  position: Tween(
+                                    begin: const Offset(0, .12),
+                                    end: Offset.zero,
+                                  ).animate(animation),
+                                  child: child,
+                                ),
+                              ),
+                          child: Column(
+                            key: ValueKey(step),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                title,
+                                style: const TextStyle(
+                                  fontFamily: 'Fraunces',
+                                  fontSize: 30,
+                                  height: 1.2,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                subtitle,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  height: 1.45,
+                                  color: Color(0xfff2c6c9),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    AnimatedSwitcher(
+                      duration: pageDuration,
+                      switchInCurve: const Interval(
+                        .3,
+                        1,
+                        curve: Curves.easeOutCubic,
+                      ),
+                      switchOutCurve: const Interval(
+                        0,
+                        .4,
+                        curve: Curves.easeInCubic,
+                      ),
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: Tween(begin: .8, end: 1.0).animate(animation),
+                          child: child,
+                        ),
+                      ),
+                      child: SwapyMotion(
+                        key: ValueKey(step),
+                        pose: artwork,
+                        width: 110,
+                        height: 120,
+                        style: step == 2
+                            ? SwapyMotionStyle.drive
+                            : SwapyMotionStyle.float,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 enum FormMode { details, location, preferences }
@@ -433,17 +604,10 @@ class _ProfileFormState extends State<ProfileForm>
                       onBack: widget.onBack,
                       busy: busy,
                     ),
-                  AnimatedSwitcher(
-                    duration: AppMotion.duration(context, AppMotion.transition),
-                    switchInCurve: AppMotion.curve,
-                    switchOutCurve: Curves.easeIn,
-                    child: DesignHeading(
-                      key: ValueKey(widget.mode),
-                      title: title,
-                      subtitle: subtitle,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
+                  if (!onboarding) ...[
+                    DesignHeading(title: title, subtitle: subtitle),
+                    const SizedBox(height: 20),
+                  ],
                   if (widget.mode == FormMode.details) ...[
                     if (onboarding) ...[
                       InkWell(

@@ -69,6 +69,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/images/auth/
     - assets/images/onboarding/
     - assets/images/profile/
     - assets/images/navigation/

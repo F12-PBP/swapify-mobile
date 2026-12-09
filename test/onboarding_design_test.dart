@@ -59,15 +59,7 @@ void main() {
     addTearDown(session.dispose);
     await tester.pumpWidget(MaterialApp(home: AuthPage(session: session)));
     expect(find.text('Your next favourite.'), findsOneWidget);
-    expect(
-      find.byWidgetPredicate(
-        (w) =>
-            w is Image &&
-            w.image is AssetImage &&
-            (w.image as AssetImage).assetName.endsWith('welcome_mascot.png'),
-      ),
-      findsWidgets,
-    );
+    expect(find.byKey(const ValueKey('welcome-mascot')), findsOneWidget);
     expect(
       find.textContaining('A community of thoughtful swappers'),
       findsNothing,
@@ -115,16 +107,7 @@ void main() {
         child: AuthPage(session: session),
       ),
     );
-    final mascot = find
-        .byWidgetPredicate(
-          (widget) =>
-              widget is Image &&
-              widget.image is AssetImage &&
-              (widget.image as AssetImage).assetName.endsWith(
-                'welcome_mascot.png',
-              ),
-        )
-        .last;
+    final mascot = find.byKey(const ValueKey('welcome-mascot'));
     await tester.pumpWidget(app(false));
     await tester.pump();
     final start = tester.getTopLeft(mascot).dy;
