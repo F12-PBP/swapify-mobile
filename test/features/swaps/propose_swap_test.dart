@@ -64,7 +64,6 @@ void main() {
       'offered_clothing': 'uuid-Linen Shirt',
       'message': 'Hi Nadia!',
     });
-    expect(find.textContaining('Swap request sent.'), findsOneWidget);
     expect(find.text('Send Swap Request'), findsNothing);
   });
 

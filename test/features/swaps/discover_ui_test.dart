@@ -20,6 +20,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Your next favourite.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 6));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
     expect(find.text('Make room for'), findsOneWidget);
     await tester.ensureVisible(find.text('Recommended'));
@@ -63,6 +65,6 @@ void main() {
     await tester.enterText(find.byType(TextField), '');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    expect(find.text('Your next favourite.'), findsOneWidget);
+    expect(find.byTooltip('Filter finds'), findsOneWidget);
   });
 }

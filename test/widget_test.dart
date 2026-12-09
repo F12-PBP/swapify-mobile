@@ -69,9 +69,9 @@ void main() {
     expect(tester.state<ScrollableState>(scrollable).position.pixels, before);
     await tester.drag(scrollable, const Offset(0, 600));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('My wardrobe'));
+    await tester.ensureVisible(find.text('See My Wardrobe'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('My wardrobe'));
+    await tester.tap(find.text('See My Wardrobe'));
     await tester.pumpAndSettle();
     expect(find.text('My Wardrobe'), findsOneWidget);
     await tester.tap(find.byTooltip('Back to profile'));
