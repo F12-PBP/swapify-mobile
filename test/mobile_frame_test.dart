@@ -30,16 +30,16 @@ void main() {
       ),
     );
 
-    expect(find.text('390.0'), findsOneWidget);
+    expect(find.text('360.0'), findsOneWidget);
     expect(
       tester.getRect(find.byType(Scaffold)),
-      const Rect.fromLTWH(405, 14, 390, 772),
+      const Rect.fromLTWH(420, 0, 360, 800),
     );
     await tester.tap(find.byKey(const Key('open')));
     await tester.pumpAndSettle();
     final dialog = tester.getRect(find.byType(AlertDialog));
-    expect(dialog.left, greaterThanOrEqualTo(405));
-    expect(dialog.right, lessThanOrEqualTo(795));
+    expect(dialog.left, greaterThanOrEqualTo(420));
+    expect(dialog.right, lessThanOrEqualTo(780));
   });
 
   testWidgets('uses the full viewport on a phone', (tester) async {

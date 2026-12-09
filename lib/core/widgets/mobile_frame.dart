@@ -11,26 +11,18 @@ class MobileFrame extends StatelessWidget {
     if (media.size.width < 600) return child;
 
     return ColoredBox(
-      color: const Color(0xFFECE7E5),
+      color: const Color(0xFF101729),
       child: Center(
-        child: Container(
-          width: 418,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.black,
-            borderRadius: BorderRadius.circular(40),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(27),
-            child: LayoutBuilder(
-              builder: (context, constraints) => MediaQuery(
-                data: media.copyWith(
-                  size: Size(constraints.maxWidth, constraints.maxHeight),
-                  padding: EdgeInsets.zero,
-                  viewPadding: EdgeInsets.zero,
-                ),
-                child: child,
+        child: SizedBox(
+          width: 360,
+          child: LayoutBuilder(
+            builder: (context, constraints) => MediaQuery(
+              data: media.copyWith(
+                size: Size(constraints.maxWidth, constraints.maxHeight),
+                padding: EdgeInsets.zero,
+                viewPadding: EdgeInsets.zero,
               ),
+              child: child,
             ),
           ),
         ),
