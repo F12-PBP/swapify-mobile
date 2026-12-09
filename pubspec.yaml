@@ -72,6 +72,10 @@ flutter:
     - assets/images/auth/
     - assets/images/onboarding/
     - assets/images/profile/
+    - assets/images/navigation/
+    - assets/images/discover/
+    - assets/images/swaps/
+    - assets/images/transaction/
 
   fonts:
     - family: Fraunces

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'core/api/api_client.dart';
 import 'core/motion/app_motion.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/mobile_frame.dart';
 import 'features/auth/session_controller.dart';
 import 'features/auth/session_gate.dart';
 
@@ -28,6 +29,8 @@ class _SwapifyAppState extends State<SwapifyApp> {
       title: 'Swapify',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      builder: (context, child) =>
+          MobileFrame(child: child ?? const SizedBox.shrink()),
       home: SessionGate(session: session),
     ),
   );

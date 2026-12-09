@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../auth/session_controller.dart';
 import '../../auth/auth_widgets.dart';
+import '../../catalog/screens/catalog_page.dart';
 import '../../reviews/review.dart';
 import '../../reviews/review_repository.dart';
 import '../../reviews/screens/reviews_page.dart';
@@ -14,8 +15,9 @@ import '../profile.dart';
 import '../profile_forms.dart';
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key, required this.session});
+  const ProfilePage({super.key, required this.session, this.onOpenWardrobe});
   final SessionController session;
+  final VoidCallback? onOpenWardrobe;
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
@@ -88,6 +90,22 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  void _openWardrobe() {
+    if (widget.onOpenWardrobe != null) {
+      widget.onOpenWardrobe!();
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => CatalogPage(
+          api: widget.session.api,
+          locationLabelBuilder: () => widget.session.profile?.city,
+          onBack: () => Navigator.of(routeContext).pop(),
+        ),
+      ),
+    );
+  }
+
   void _search() => Navigator.push(
     context,
     MaterialPageRoute<void>(
@@ -119,9 +137,20 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           actions: [
             IconButton(
-              tooltip: 'Find a profile',
-              onPressed: _search,
-              icon: const Icon(Icons.person_search_outlined),
+              tooltip: 'Edit profile',
+              onPressed: () => _edit(FormMode.details),
+              icon: SvgPicture.asset(
+                'assets/images/profile/edit_header.svg',
+                width: 20,
+                height: 20,
+                colorFilter: const ColorFilter.mode(
+                  Colors.white,
+                  BlendMode.srcIn,
+                ),
+              ),
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.white.withValues(alpha: .16),
+              ),
             ),
           ],
         ),
@@ -560,6 +589,13 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                           child: Column(
                             children: [
+                              ListTile(
+                                leading: const Icon(Icons.checkroom_outlined),
+                                title: const Text('My wardrobe'),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: _openWardrobe,
+                              ),
+                              const Divider(height: 1),
                               ListTile(
                                 leading: const Icon(
                                   Icons.person_search_outlined,

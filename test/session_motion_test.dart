@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/features/catalog/screens/catalog_page.dart';
+import 'package:swapify_mobile/features/auth/auth_page.dart';
 import 'package:swapify_mobile/core/motion/app_motion.dart';
 import 'package:swapify_mobile/features/auth/session_controller.dart';
 import 'package:swapify_mobile/features/auth/session_gate.dart';
@@ -51,7 +52,13 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Your next favourite.'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(WelcomePage),
+        matching: find.text('Your next favourite.'),
+      ),
+      findsOneWidget,
+    );
     session.setProfile(completed: false);
     await tester.pumpAndSettle();
     expect(find.text('First, a little hello.'), findsOneWidget);
@@ -67,7 +74,13 @@ void main() {
     expect(find.byType(CatalogPage), findsOneWidget);
     await session.logout();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Your next favourite.'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(WelcomePage),
+        matching: find.text('Your next favourite.'),
+      ),
+      findsOneWidget,
+    );
   });
   testWidgets('onboarding completion can open the listing form', (
     tester,
