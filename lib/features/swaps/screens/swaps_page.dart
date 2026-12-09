@@ -8,6 +8,7 @@ import 'package:swapify_mobile/core/theme/app_theme.dart';
 import 'package:swapify_mobile/core/widgets/app_snackbar.dart';
 import 'package:swapify_mobile/features/chat/screens/chat_repository.dart';
 import 'package:swapify_mobile/features/chat/screens/chat_room_page.dart';
+import 'package:swapify_mobile/features/reviews/widgets/review_sheet.dart';
 import 'package:swapify_mobile/features/swaps/data/swap_repository.dart';
 import 'package:swapify_mobile/features/swaps/models/swap_request.dart';
 import 'package:swapify_mobile/features/swaps/state/swaps_controller.dart';
@@ -21,9 +22,10 @@ import 'package:swapify_mobile/features/transactions/services/transaction_servic
     hide ApiException;
 
 class SwapsPage extends StatefulWidget {
-  const SwapsPage({super.key, required this.api});
+  const SwapsPage({super.key, required this.api, this.onDiscover});
 
   final ApiClient api;
+  final VoidCallback? onDiscover;
 
   @override
   State<SwapsPage> createState() => _SwapsPageState();
@@ -156,9 +158,22 @@ class _SwapsPageState extends State<SwapsPage> {
             isRequester: !swap.isReceived,
             service: service,
             api: widget.api,
+            hasReviewed: swap.hasReviewed,
+            onWriteReview: (detailContext) => showReviewFlow(
+              detailContext,
+              api: widget.api,
+              swap: swap,
+              eligible: true,
+              backLabel: 'Back to transaction',
+              onDiscover: () {
+                if (detailContext.mounted) Navigator.of(detailContext).pop();
+                widget.onDiscover?.call();
+              },
+            ),
           ),
         ),
       );
+      if (mounted) await _controller.refresh();
     } catch (error) {
       if (!mounted) return;
       Navigator.of(context, rootNavigator: true).pop();
@@ -170,9 +185,15 @@ class _SwapsPageState extends State<SwapsPage> {
     }
   }
 
-  // The review form belongs to the reviews module; open it from here once it
-  // exists.
-  void _openReview() => showAppMessage(context, 'Reviews are coming soon.');
+  Future<void> _openReview(SwapRequest swap) async {
+    await showReviewFlow(
+      context,
+      api: widget.api,
+      swap: swap,
+      onDiscover: widget.onDiscover,
+    );
+    if (mounted) await _controller.refresh();
+  }
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
@@ -253,7 +274,7 @@ class _SwapsPageState extends State<SwapsPage> {
                 key: ValueKey(swap.id),
                 swap: swap,
                 onTap: () => _openDetail(swap),
-                onReview: _openReview,
+                onReview: () => _openReview(swap),
               ),
             ),
           );

@@ -75,6 +75,7 @@ flutter:
     - assets/images/navigation/
     - assets/images/discover/
     - assets/images/swaps/
+    - assets/images/reviews/
     - assets/images/transaction/
     - assets/images/chat/
 

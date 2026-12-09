@@ -45,7 +45,7 @@ class TransactionDetailScreen extends StatefulWidget {
   final bool hasReviewed;
   final bool isSubmitting;
 
-  final VoidCallback? onWriteReview;
+  final Future<bool> Function(BuildContext)? onWriteReview;
 
   @override
   State<TransactionDetailScreen> createState() =>
@@ -69,6 +69,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
   late final TransactionService service;
   late final bool isRequester;
   bool _isActionSubmitting = false;
+  late bool _hasReviewed;
 
   bool get _isBusy => widget.isSubmitting || _isActionSubmitting;
 
@@ -78,6 +79,12 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
     transaction = widget.transaction;
     service = widget.service ?? TransactionService(widget.api);
     isRequester = widget.isRequester;
+    _hasReviewed = widget.hasReviewed;
+  }
+
+  Future<void> _writeReview() async {
+    final submitted = await widget.onWriteReview?.call(context) ?? false;
+    if (submitted && mounted) setState(() => _hasReviewed = true);
   }
 
   @override
@@ -586,7 +593,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
       _StepData(
         number: 4,
         title: 'Completed',
-        subtitle: widget.hasReviewed ? 'Review submitted' : 'Leave a review',
+        subtitle: _hasReviewed ? 'Review submitted' : 'Leave a review',
         state: isCompleted
             ? _StepVisualState.completed
             : _StepVisualState.upcoming,
@@ -855,7 +862,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
         );
       }
     } else if (transaction.status == TransactionStatus.completed) {
-      if (widget.hasReviewed) {
+      if (_hasReviewed) {
         content = const Text(
           'Review submitted. Thank you for sharing your experience.',
           textAlign: TextAlign.center,
@@ -865,7 +872,9 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
         content = SizedBox(
           width: double.infinity,
           child: FilledButton(
-            onPressed: _isBusy ? null : widget.onWriteReview,
+            onPressed: _isBusy || widget.onWriteReview == null
+                ? null
+                : _writeReview,
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: const StadiumBorder(),

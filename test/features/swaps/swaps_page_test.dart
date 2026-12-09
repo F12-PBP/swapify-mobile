@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
 import 'package:swapify_mobile/features/chat/screens/chat_room_page.dart';
@@ -189,14 +192,56 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a completed swap offers a review', (tester) async {
+  testWidgets('a completed swap submits a review and refreshes its state', (
+    tester,
+  ) async {
     final api = FakeSwapApi([
       swapJson(status: 'accepted', transaction: 'tx', pieceStatus: 'swapped'),
     ]);
     await open(tester, api);
     await tester.tap(find.text('Rate & Review'));
     await tester.pumpAndSettle();
-    expect(find.text('Reviews are coming soon.'), findsOneWidget);
-    expect(api.requests.where((r) => r.method == 'POST'), isEmpty);
+    expect(find.text('How was your swap?'), findsOneWidget);
+    await tester.tap(find.byTooltip('5 stars'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Friendly'));
+    await tester.enterText(find.byType(TextField).last, 'Lovely exchange');
+    await tester.ensureVisible(find.text('Share my review'));
+    await tester.tap(find.text('Share my review'));
+    await tester.pumpAndSettle();
+    final request = api.requests.singleWhere(
+      (r) => r.method == 'POST' && r.url.path.endsWith('/reviews/'),
+    );
+    expect(jsonDecode(request.body), {
+      'rating': 5,
+      'comment': 'Friendly\nLovely exchange',
+    });
+    expect(find.text('Thanks for the kind words!'), findsOneWidget);
+    await tester.tap(find.text('Back to My Swaps'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rate & Review'), findsNothing);
+  });
+
+  testWidgets('a refused review keeps the form and entered comment', (
+    tester,
+  ) async {
+    final api = FakeSwapApi([
+      swapJson(status: 'accepted', transaction: 'tx', pieceStatus: 'swapped'),
+    ]);
+    await open(tester, api);
+    await tester.tap(find.text('Rate & Review'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('4 stars'));
+    await tester.enterText(find.byType(TextField).last, 'My review');
+    api.refusal = 'You have already reviewed this transaction.';
+    await tester.ensureVisible(find.text('Share my review'));
+    await tester.tap(find.text('Share my review'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('You have already reviewed this transaction.'),
+      findsOneWidget,
+    );
+    expect(find.text('My review'), findsOneWidget);
+    expect(find.text('Thanks for the kind words!'), findsNothing);
   });
 }
