@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
 import 'package:swapify_mobile/core/widgets/app_snackbar.dart';
@@ -371,6 +372,8 @@ class CatalogPageState extends State<CatalogPage> {
                 slivers: [
                   SliverToBoxAdapter(child: _header(theme)),
                   if (_showPublicView)
+                    SliverToBoxAdapter(child: _discoverHero()),
+                  if (_showPublicView)
                     SliverToBoxAdapter(child: _discoverFilters())
                   else
                     SliverToBoxAdapter(child: _filterBar()),
@@ -407,7 +410,9 @@ class CatalogPageState extends State<CatalogPage> {
                                   crossAxisCount: columns,
                                   crossAxisSpacing: 16,
                                   mainAxisSpacing: 12,
-                                  mainAxisExtent: width < 360 ? 320 : 350,
+                                  mainAxisExtent: _showPublicView
+                                      ? 305
+                                      : (width < 360 ? 320 : 350),
                                 ),
                             itemBuilder: (context, index) => _ClothingCard(
                               item: _items[index],
@@ -418,6 +423,8 @@ class CatalogPageState extends State<CatalogPage> {
                         },
                       ),
                     ),
+                    if (_showPublicView && !_hasMore)
+                      SliverToBoxAdapter(child: _discoverListCallout()),
                     if (_error != null)
                       SliverToBoxAdapter(
                         child: Padding(
@@ -618,6 +625,172 @@ class CatalogPageState extends State<CatalogPage> {
           ],
         ),
       ],
+    ),
+  );
+
+  Widget _discoverHero() => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+    child: Column(
+      children: [
+        Container(
+          height: 156,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: const Color(0xFF9E9766),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                right: -25,
+                top: 19,
+                child: Container(
+                  width: 150,
+                  height: 150,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: .10),
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 4,
+                bottom: -3,
+                child: SvgPicture.asset(
+                  'assets/images/discover/hero_mascot.svg',
+                  height: 132,
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: SizedBox(
+                  width: 202,
+                  child: FittedBox(
+                    alignment: Alignment.centerLeft,
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: 202,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Your next favourite.',
+                            style: TextStyle(
+                              fontFamily: 'Fraunces',
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              height: 1.3,
+                            ),
+                          ),
+                          Text(
+                            'Already out there.',
+                            style: TextStyle(
+                              fontFamily: 'Fraunces',
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              fontStyle: FontStyle.italic,
+                              color: Color(0xFFF4CE87),
+                              height: 1.3,
+                            ),
+                          ),
+                          SizedBox(height: 6),
+                          Text(
+                            'Swap the pieces you no longer reach for. No price tags attached.',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: Color(0xFFEFEEE6),
+                              height: 1.2,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 18,
+              height: 6,
+              decoration: BoxDecoration(
+                color: const Color(0xFF9E9766),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+            const SizedBox(width: 6),
+            const CircleAvatar(radius: 3, backgroundColor: Color(0xFFD8D1D1)),
+            const SizedBox(width: 6),
+            const CircleAvatar(radius: 3, backgroundColor: Color(0xFFD8D1D1)),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _discoverListCallout() => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+    child: Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: const Color(0xFFFBE8C6),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -8,
+            bottom: -4,
+            child: SvgPicture.asset(
+              'assets/images/discover/list_mascot.svg',
+              height: 135,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: SizedBox(
+              width: 196,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Something sitting in your wardrobe?',
+                    style: TextStyle(
+                      fontFamily: 'Fraunces',
+                      fontSize: 20,
+                      height: 1.4,
+                      fontWeight: FontWeight.bold,
+                      color: SwapifyColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'It could be exactly what someone else is looking for.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _addItem,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF9E9766),
+                    ),
+                    icon: const Icon(Icons.add, size: 16),
+                    label: const Text('List an item'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 
@@ -1064,7 +1237,7 @@ class _ClothingCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              flex: 48,
+              flex: isPublic ? 55 : 48,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -1114,7 +1287,7 @@ class _ClothingCard extends StatelessWidget {
               ),
             ),
             Expanded(
-              flex: 52,
+              flex: isPublic ? 45 : 52,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
                 child: Column(

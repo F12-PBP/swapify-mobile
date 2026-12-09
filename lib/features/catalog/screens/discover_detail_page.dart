@@ -93,58 +93,147 @@ class _DiscoverDetailPageState extends State<DiscoverDetailPage> {
             ),
           ),
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final label in [
-                        item['condition']?.toString().replaceAll('_', ' '),
-                        item['type']?.toString(),
-                        'Size ${item['size'] ?? '—'}',
-                      ])
-                        if (label != null && label.isNotEmpty)
-                          Chip(
-                            label: Text(label),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    item['name']?.toString() ?? 'Clothing item',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: SwapifyColors.primary,
-                      fontWeight: FontWeight.bold,
+            child: Transform.translate(
+              offset: const Offset(0, -28),
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                ),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final label in [
+                          item['condition']?.toString().replaceAll('_', ' '),
+                          item['type']?.toString(),
+                          'Size ${item['size'] ?? '—'}',
+                        ])
+                          if (label != null && label.isNotEmpty)
+                            Chip(
+                              label: Text(label),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    item['description']?.toString() ?? '',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  if (owner.isNotEmpty) ...[
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 12),
+                    Text(
+                      item['name']?.toString() ?? 'Clothing item',
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(
+                            color: SwapifyColors.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      item['description']?.toString() ?? '',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    if (owner.isNotEmpty) ...[
+                      const SizedBox(height: 18),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFAF3F3),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            CircleAvatar(child: Text(owner[0].toUpperCase())),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                owner,
+                                style: const TextStyle(
+                                  color: SwapifyColors.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    Text(
+                      'Available options',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 10),
+                    if (methods.isEmpty)
+                      const Text('No methods listed')
+                    else
+                      for (final method in methods)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: SwapifyColors.border),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  method == 'meetup'
+                                      ? Icons.location_on_outlined
+                                      : Icons.local_shipping_outlined,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        method == 'meetup'
+                                            ? 'Meet nearby'
+                                            : 'Send a package',
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        method == 'meetup'
+                                            ? 'Arrange a handover in a safe, public place.'
+                                            : 'Agree on delivery. Each partner covers their own shipping.',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: SwapifyColors.muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    const SizedBox(height: 12),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFAF3F3),
-                        borderRadius: BorderRadius.circular(16),
+                        color: const Color(0xFFEDF5F0),
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Row(
+                      child: const Row(
                         children: [
-                          CircleAvatar(child: Text(owner[0].toUpperCase())),
-                          const SizedBox(width: 12),
+                          Icon(
+                            Icons.verified_user_outlined,
+                            color: Color(0xFF218253),
+                          ),
+                          SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              owner,
-                              style: const TextStyle(
-                                color: SwapifyColors.primary,
-                                fontWeight: FontWeight.w600,
+                              'Meet in a public place and check the piece before you swap.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF276E3E),
                               ),
                             ),
                           ),
@@ -152,45 +241,7 @@ class _DiscoverDetailPageState extends State<DiscoverDetailPage> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 24),
-                  Text(
-                    'Available options',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 10),
-                  if (methods.isEmpty)
-                    const Text('No methods listed')
-                  else
-                    for (final method in methods)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: SwapifyColors.border),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                method == 'meetup'
-                                    ? Icons.location_on_outlined
-                                    : Icons.local_shipping_outlined,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  method == 'meetup'
-                                      ? 'Meet nearby'
-                                      : 'Send a package',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                ],
+                ),
               ),
             ),
           ),

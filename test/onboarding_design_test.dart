@@ -75,7 +75,7 @@ void main() {
     await tester.tap(find.text('Explore'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Discover'), findsOneWidget);
+    expect(find.text('Good finds. Great new beginnings.'), findsOneWidget);
     expect(find.text('No pieces to discover yet'), findsOneWidget);
     expect(find.byType(CatalogPage), findsOneWidget);
     expect(

@@ -22,6 +22,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Denim jacket'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Denim jacket'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Denim jacket'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Propose a swap'));
