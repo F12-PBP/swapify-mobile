@@ -14,18 +14,24 @@ class CatalogPage extends StatefulWidget {
     this.initialPublicView = false,
     this.locationLabelBuilder,
     this.onUpdateLocation,
+    this.onViewWardrobe,
+    this.onBack,
+    this.showViewToggle = true,
   });
 
   final ApiClient api;
   final bool initialPublicView;
   final String? Function()? locationLabelBuilder;
   final VoidCallback? onUpdateLocation;
+  final VoidCallback? onViewWardrobe;
+  final VoidCallback? onBack;
+  final bool showViewToggle;
 
   @override
-  State<CatalogPage> createState() => _CatalogPageState();
+  State<CatalogPage> createState() => CatalogPageState();
 }
 
-class _CatalogPageState extends State<CatalogPage> {
+class CatalogPageState extends State<CatalogPage> {
   static const _filters = <_WardrobeFilter>[
     _WardrobeFilter('all', 'All'),
     _WardrobeFilter('available', 'Available'),
@@ -175,6 +181,8 @@ class _CatalogPageState extends State<CatalogPage> {
     if (!_showPublicView) await _loadStatusCounts();
   }
 
+  Future<void> openAddItem() => _addItem();
+
   Future<void> _addItem() async {
     final created = await Navigator.of(context)
         .push<Object?>(MaterialPageRoute(builder: (_) => _newItemForm()));
@@ -206,7 +214,10 @@ class _CatalogPageState extends State<CatalogPage> {
           onViewWardrobe: () async {
             await _loadItems();
             await _loadStatusCounts();
-            if (mounted) Navigator.of(context).pop();
+            if (mounted) {
+              Navigator.of(context).pop();
+              widget.onViewWardrobe?.call();
+            }
           },
           onListAnother: () {
             Navigator.of(context).pushReplacement<Object?, Object?>(
@@ -462,29 +473,32 @@ class _CatalogPageState extends State<CatalogPage> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Tooltip(
-              message: _showPublicView
-                  ? 'Return to my wardrobe'
-                  : 'Discover pieces',
-              child: Material(
-                color: const Color(0xFF8C343B),
-                shape: const CircleBorder(),
-                child: InkWell(
-                  onTap: _togglePublicView,
-                  customBorder: const CircleBorder(),
-                  child: const SizedBox.square(
-                    dimension: 40,
-                    child: Center(
-                      child: Icon(
-                        Icons.chevron_left,
-                        color: Colors.white,
-                        size: 26,
+            if (widget.showViewToggle || widget.onBack != null)
+              Tooltip(
+                message: widget.onBack != null
+                    ? 'Back to profile'
+                    : _showPublicView
+                    ? 'Return to my wardrobe'
+                    : 'Discover pieces',
+                child: Material(
+                  color: const Color(0xFF8C343B),
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    onTap: widget.onBack ?? _togglePublicView,
+                    customBorder: const CircleBorder(),
+                    child: const SizedBox.square(
+                      dimension: 40,
+                      child: Center(
+                        child: Icon(
+                          Icons.chevron_left,
+                          color: Colors.white,
+                          size: 26,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
             const SizedBox(height: 20),
             Text(
               _showPublicView ? 'Discover' : 'My Wardrobe',

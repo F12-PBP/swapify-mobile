@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../auth/session_controller.dart';
 import '../../auth/auth_widgets.dart';
+import '../../catalog/screens/catalog_page.dart';
 import '../../reviews/review.dart';
 import '../../reviews/review_repository.dart';
 import '../../reviews/screens/reviews_page.dart';
@@ -13,8 +14,9 @@ import '../profile.dart';
 import '../profile_forms.dart';
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key, required this.session});
+  const ProfilePage({super.key, required this.session, this.onOpenWardrobe});
   final SessionController session;
+  final VoidCallback? onOpenWardrobe;
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
@@ -87,6 +89,22 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  void _openWardrobe() {
+    if (widget.onOpenWardrobe != null) {
+      widget.onOpenWardrobe!();
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => CatalogPage(
+          api: widget.session.api,
+          locationLabelBuilder: () => widget.session.profile?.city,
+          onBack: () => Navigator.of(routeContext).pop(),
+        ),
+      ),
+    );
+  }
+
   void _search() => Navigator.push(
     context,
     MaterialPageRoute<void>(
@@ -107,7 +125,8 @@ class _ProfilePageState extends State<ProfilePage> {
       return Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: darkRed,
+          foregroundColor: Colors.white,
           automaticallyImplyLeading: false,
           centerTitle: true,
           title: const Text(
@@ -116,9 +135,20 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           actions: [
             IconButton(
-              tooltip: 'Find a profile',
-              onPressed: _search,
-              icon: const Icon(Icons.person_search_outlined),
+              tooltip: 'Edit profile',
+              onPressed: () => _edit(FormMode.details),
+              icon: SvgPicture.asset(
+                'assets/images/profile/edit_header.svg',
+                width: 20,
+                height: 20,
+                colorFilter: const ColorFilter.mode(
+                  Colors.white,
+                  BlendMode.srcIn,
+                ),
+              ),
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.white.withValues(alpha: .16),
+              ),
             ),
           ],
         ),
@@ -129,374 +159,446 @@ class _ProfilePageState extends State<ProfilePage> {
               constraints: const BoxConstraints(maxWidth: 480),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                padding: EdgeInsets.zero,
                 children: [
-                  Center(
+                  Container(
+                    clipBehavior: Clip.antiAlias,
+                    decoration: const BoxDecoration(
+                      color: darkRed,
+                      borderRadius: BorderRadius.vertical(
+                        bottom: Radius.circular(28),
+                      ),
+                    ),
                     child: Stack(
-                      clipBehavior: Clip.none,
                       children: [
-                        ProfileAvatar(profile: p, radius: 42),
                         Positioned(
-                          right: -2,
-                          bottom: -2,
-                          child: InkWell(
-                            onTap: uploading ? null : _photo,
-                            borderRadius: BorderRadius.circular(18),
-                            child: Container(
-                              width: 28,
-                              height: 28,
-                              decoration: BoxDecoration(
-                                color: darkRed,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 2,
-                                ),
-                              ),
-                              child: Center(
-                                child: uploading
-                                    ? const SizedBox(
-                                        width: 14,
-                                        height: 14,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: Colors.white,
-                                        ),
-                                      )
-                                    : SizedBox(
-                                        width: 14,
-                                        height: 14,
-                                        child: SvgPicture.asset(
-                                          'assets/images/profile/pencil.svg',
-                                        ),
-                                      ),
-                              ),
-                            ),
+                          right: -80,
+                          top: -80,
+                          child: SvgPicture.asset(
+                            'assets/images/profile/deco_dark.svg',
+                            width: 220,
+                            height: 220,
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Center(
-                    child: Text(
-                      p.displayName,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontFamily: 'Fraunces',
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: darkRed,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Center(
-                    child: Text(
-                      '@${p.username}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xff988385),
-                      ),
-                    ),
-                  ),
-                  if (location.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Center(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 11.333,
-                            height: 13.667,
-                            child: SvgPicture.asset(
-                              'assets/images/profile/location.svg',
-                            ),
+                        Positioned(
+                          left: -50,
+                          top: 110,
+                          child: SvgPicture.asset(
+                            'assets/images/profile/deco_light.svg',
+                            width: 120,
+                            height: 120,
                           ),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              location,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: mutedText,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  if (p.bio.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      p.bio,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: mutedText,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  FutureBuilder<List<Review>>(
-                    future: reviews,
-                    builder: (context, snapshot) {
-                      final values = snapshot.data;
-                      final rating = values == null || values.isEmpty
-                          ? '—'
-                          : (values.fold<int>(
-                                      0,
-                                      (sum, item) => sum + item.rating,
-                                    ) /
-                                    values.length)
-                                .toStringAsFixed(1);
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 14,
-                          horizontal: 12,
                         ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xfffbf4f5),
-                          border: Border.all(color: const Color(0xfff2dfe1)),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            Column(
-                              children: [
-                                Row(
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Center(
+                                child: Stack(
+                                  clipBehavior: Clip.none,
                                   children: [
-                                    SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: SvgPicture.asset(
-                                        'assets/images/profile/star.svg',
+                                    Container(
+                                      padding: const EdgeInsets.all(3),
+                                      decoration: const BoxDecoration(
+                                        color: Colors.white,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: ProfileAvatar(
+                                        profile: p,
+                                        radius: 41,
                                       ),
                                     ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      rating,
-                                      style: const TextStyle(
-                                        fontFamily: 'Fraunces',
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                        color: darkRed,
+                                    Positioned(
+                                      right: -2,
+                                      bottom: -2,
+                                      child: InkWell(
+                                        onTap: uploading ? null : _photo,
+                                        borderRadius: BorderRadius.circular(18),
+                                        child: Container(
+                                          width: 28,
+                                          height: 28,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xffefb646),
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: darkRed,
+                                              width: 2,
+                                            ),
+                                          ),
+                                          child: Center(
+                                            child: uploading
+                                                ? const SizedBox(
+                                                    width: 14,
+                                                    height: 14,
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                          strokeWidth: 2,
+                                                          color: Colors.white,
+                                                        ),
+                                                  )
+                                                : SizedBox(
+                                                    width: 14,
+                                                    height: 14,
+                                                    child: SvgPicture.asset(
+                                                      'assets/images/profile/edit_photo.svg',
+                                                    ),
+                                                  ),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
-                                Text(
-                                  values == null
-                                      ? 'Rating'
-                                      : 'Rating (${values.length})',
+                              ),
+                              const SizedBox(height: 12),
+                              Center(
+                                child: Text(
+                                  p.displayName,
+                                  textAlign: TextAlign.center,
                                   style: const TextStyle(
-                                    fontSize: 10,
-                                    color: mutedText,
+                                    fontFamily: 'Fraunces',
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Center(
+                                child: Text(
+                                  '@${p.username}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xfff2c6c9),
+                                  ),
+                                ),
+                              ),
+                              if (location.isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                Center(
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      SizedBox(
+                                        width: 11.333,
+                                        height: 13.667,
+                                        child: SvgPicture.asset(
+                                          'assets/images/profile/location.svg',
+                                          colorFilter: const ColorFilter.mode(
+                                            Color(0xfff2c6c9),
+                                            BlendMode.srcIn,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Flexible(
+                                        child: Text(
+                                          location,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: Color(0xfff2c6c9),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
-                            ),
-                            const _UnavailableStat(title: 'Swaps done'),
-                            const _UnavailableStat(title: 'Listed'),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DesignButton(
-                          label: 'Edit Location',
-                          outline: true,
-                          onPressed: () => _edit(FormMode.location),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: DesignButton(
-                          label: 'Edit Profile',
-                          onPressed: () => _edit(FormMode.details),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  _SectionHeader(
-                    title: 'My Preferences',
-                    onEdit: () => _edit(FormMode.preferences),
-                  ),
-                  const SizedBox(height: 12),
-                  if (p.preferences.isEmpty)
-                    const Text(
-                      'No preferences selected yet.',
-                      style: TextStyle(fontSize: 14, color: mutedText),
-                    )
-                  else
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: p.preferences
-                          .map((v) => _PreferenceTag(value: v))
-                          .toList(),
-                    ),
-                  const SizedBox(height: 24),
-                  _SectionHeader(
-                    title: 'My Location',
-                    onEdit: () => _edit(FormMode.location),
-                  ),
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Stack(
-                      children: [
-                        SizedBox(
-                          height: 140,
-                          width: double.infinity,
-                          child: Image.asset(
-                            'assets/images/onboarding/map.png',
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        Positioned(
-                          left: 6,
-                          top: 6,
-                          child: Container(
-                            color: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 5,
-                              vertical: 3,
-                            ),
-                            child: const Text(
-                              'Example map',
-                              style: TextStyle(fontSize: 10, color: mutedText),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          right: 4,
-                          bottom: 2,
-                          child: Container(
-                            color: Colors.white,
-                            child: const Text(
-                              '© OpenStreetMap contributors',
-                              style: TextStyle(fontSize: 8, color: mutedText),
-                            ),
+                              if (p.bio.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Text(
+                                  p.bio,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    color: Colors.white,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 20),
+                              FutureBuilder<List<Review>>(
+                                future: reviews,
+                                builder: (context, snapshot) {
+                                  final values = snapshot.data;
+                                  final rating =
+                                      values == null || values.isEmpty
+                                      ? '—'
+                                      : (values.fold<int>(
+                                                  0,
+                                                  (sum, item) =>
+                                                      sum + item.rating,
+                                                ) /
+                                                values.length)
+                                            .toStringAsFixed(1);
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                      horizontal: 12,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      border: Border.all(
+                                        color: const Color(0xfff2dfe1),
+                                      ),
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceAround,
+                                      children: [
+                                        Column(
+                                          children: [
+                                            Row(
+                                              children: [
+                                                SizedBox(
+                                                  width: 16,
+                                                  height: 16,
+                                                  child: SvgPicture.asset(
+                                                    'assets/images/profile/star.svg',
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  rating,
+                                                  style: const TextStyle(
+                                                    fontFamily: 'Fraunces',
+                                                    fontSize: 20,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: darkRed,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            Text(
+                                              values == null
+                                                  ? 'Rating'
+                                                  : 'Rating (${values.length})',
+                                              style: const TextStyle(
+                                                fontSize: 10,
+                                                color: mutedText,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const _UnavailableStat(
+                                          title: 'Swaps done',
+                                        ),
+                                        const _UnavailableStat(title: 'Listed'),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    location.isEmpty ? 'Add your area.' : location,
-                    style: const TextStyle(fontSize: 12, color: mutedText),
-                  ),
-                  const SizedBox(height: 24),
-                  FutureBuilder<List<Review>>(
-                    future: reviews,
-                    builder: (context, snapshot) {
-                      final values = snapshot.data;
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        DesignButton(
+                          label: 'See My Wardrobe',
+                          outline: true,
+                          onPressed: _openWardrobe,
+                        ),
+                        const SizedBox(height: 24),
+                        _SectionHeader(
+                          title: 'My Preferences',
+                          onEdit: () => _edit(FormMode.preferences),
+                        ),
+                        const SizedBox(height: 12),
+                        if (p.preferences.isEmpty)
+                          const Text(
+                            'No preferences selected yet.',
+                            style: TextStyle(fontSize: 14, color: mutedText),
+                          )
+                        else
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: p.preferences
+                                .map((v) => _PreferenceTag(value: v))
+                                .toList(),
+                          ),
+                        const SizedBox(height: 24),
+                        _SectionHeader(
+                          title: 'My Location',
+                          onEdit: () => _edit(FormMode.location),
+                        ),
+                        const SizedBox(height: 12),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: Stack(
                             children: [
-                              const Expanded(
-                                child: Text(
-                                  'My Rating & Review',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
+                              SizedBox(
+                                height: 140,
+                                width: double.infinity,
+                                child: Image.asset(
+                                  'assets/images/onboarding/map.png',
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              Positioned(
+                                left: 6,
+                                top: 6,
+                                child: Container(
+                                  color: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                    vertical: 3,
+                                  ),
+                                  child: const Text(
+                                    'Example map',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: mutedText,
+                                    ),
                                   ),
                                 ),
                               ),
-                              if (values != null && values.isNotEmpty)
-                                Text(
-                                  '★ ${(values.fold<int>(0, (sum, item) => sum + item.rating) / values.length).toStringAsFixed(1)}/5 (${values.length})',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: darkRed,
-                                    fontWeight: FontWeight.w600,
+                              Positioned(
+                                right: 4,
+                                bottom: 2,
+                                child: Container(
+                                  color: Colors.white,
+                                  child: const Text(
+                                    '© OpenStreetMap contributors',
+                                    style: TextStyle(
+                                      fontSize: 8,
+                                      color: mutedText,
+                                    ),
                                   ),
                                 ),
+                              ),
                             ],
                           ),
-                          const SizedBox(height: 12),
-                          if (snapshot.connectionState != ConnectionState.done)
-                            const Center(
-                              child: Padding(
-                                padding: EdgeInsets.all(12),
-                                child: CircularProgressIndicator(),
-                              ),
-                            )
-                          else if (snapshot.hasError)
-                            TextButton(
-                              onPressed: () =>
-                                  setState(() => reviews = _loadReviews()),
-                              child: const Text(
-                                'Could not load reviews. Try again',
-                              ),
-                            )
-                          else if (values == null || values.isEmpty)
-                            const Text(
-                              'No reviews yet.',
-                              style: TextStyle(color: mutedText, fontSize: 14),
-                            )
-                          else ...[
-                            ReviewCard(review: values.first),
-                            const SizedBox(height: 12),
-                            FilledButton(
-                              onPressed: () => Navigator.push(
-                                context,
-                                MaterialPageRoute<void>(
-                                  builder: (_) => ReviewsPage(reviews: values),
-                                ),
-                              ),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xfffbfafa),
-                                foregroundColor: darkRed,
-                                elevation: 0,
-                              ),
-                              child: const Text('See all reviews'),
-                            ),
-                          ],
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 24),
-                  Container(
-                    decoration: BoxDecoration(
-                      border: Border.all(color: const Color(0xffede8e8)),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      children: [
-                        ListTile(
-                          leading: const Icon(Icons.person_search_outlined),
-                          title: const Text('Find a profile'),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: _search,
                         ),
-                        const Divider(height: 1),
-                        ListTile(
-                          leading: SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: SvgPicture.asset(
-                              'assets/images/profile/logout.svg',
-                            ),
+                        const SizedBox(height: 8),
+                        Text(
+                          location.isEmpty ? 'Add your area.' : location,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: mutedText,
                           ),
-                          title: const Text(
-                            'Log out',
-                            style: TextStyle(color: Color(0xffe23b2f)),
+                        ),
+                        const SizedBox(height: 24),
+                        FutureBuilder<List<Review>>(
+                          future: reviews,
+                          builder: (context, snapshot) {
+                            final values = snapshot.data;
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Expanded(
+                                      child: Text(
+                                        'My Rating & Review',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    if (values != null && values.isNotEmpty)
+                                      Text(
+                                        '★ ${(values.fold<int>(0, (sum, item) => sum + item.rating) / values.length).toStringAsFixed(1)}/5 (${values.length})',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: darkRed,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                if (snapshot.connectionState !=
+                                    ConnectionState.done)
+                                  const Center(
+                                    child: Padding(
+                                      padding: EdgeInsets.all(12),
+                                      child: CircularProgressIndicator(),
+                                    ),
+                                  )
+                                else if (snapshot.hasError)
+                                  TextButton(
+                                    onPressed: () => setState(
+                                      () => reviews = _loadReviews(),
+                                    ),
+                                    child: const Text(
+                                      'Could not load reviews. Try again',
+                                    ),
+                                  )
+                                else if (values == null || values.isEmpty)
+                                  const Text(
+                                    'No reviews yet.',
+                                    style: TextStyle(
+                                      color: mutedText,
+                                      fontSize: 14,
+                                    ),
+                                  )
+                                else ...[
+                                  ReviewCard(review: values.first),
+                                  const SizedBox(height: 12),
+                                  FilledButton(
+                                    onPressed: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            ReviewsPage(reviews: values),
+                                      ),
+                                    ),
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: const Color(0xfffbfafa),
+                                      foregroundColor: darkRed,
+                                      elevation: 0,
+                                    ),
+                                    child: const Text('See all reviews'),
+                                  ),
+                                ],
+                              ],
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 24),
+                        Container(
+                          decoration: BoxDecoration(
+                            border: Border.all(color: const Color(0xffede8e8)),
+                            borderRadius: BorderRadius.circular(16),
                           ),
-                          onTap: _logout,
+                          child: Column(
+                            children: [
+                              ListTile(
+                                leading: const Icon(
+                                  Icons.person_search_outlined,
+                                ),
+                                title: const Text('Find a profile'),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: _search,
+                              ),
+                              const Divider(height: 1),
+                              ListTile(
+                                leading: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: SvgPicture.asset(
+                                    'assets/images/profile/logout.svg',
+                                  ),
+                                ),
+                                title: const Text(
+                                  'Log out',
+                                  style: TextStyle(color: Color(0xffe23b2f)),
+                                ),
+                                onTap: _logout,
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
