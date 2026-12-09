@@ -161,18 +161,40 @@ class SwapsHeader extends StatelessWidget {
       color: SwapifyColors.primaryDark,
       borderRadius: BorderRadius.circular(24),
     ),
-    child: Row(
-      spacing: 4,
+    child: Stack(
       children: [
-        for (final value in SwapRole.values)
-          Expanded(
-            child: _Tab(
-              label: value.label,
-              count: counts[value],
-              selected: value == role,
-              onTap: () => onRoleChanged(value),
+        Positioned.fill(
+          child: LayoutBuilder(
+            builder: (context, constraints) => AnimatedAlign(
+              duration: AppMotion.duration(context, AppMotion.quick),
+              curve: AppMotion.curve,
+              alignment: role == SwapRole.received
+                  ? Alignment.centerLeft
+                  : Alignment.centerRight,
+              child: Container(
+                width: (constraints.maxWidth - 4) / 2,
+                decoration: BoxDecoration(
+                  color: SwapifyColors.surface,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
             ),
           ),
+        ),
+        Row(
+          spacing: 4,
+          children: [
+            for (final value in SwapRole.values)
+              Expanded(
+                child: _Tab(
+                  label: value.label,
+                  count: counts[value],
+                  selected: value == role,
+                  onTap: () => onRoleChanged(value),
+                ),
+              ),
+          ],
+        ),
       ],
     ),
   );
@@ -203,9 +225,7 @@ class _Tab extends StatelessWidget {
         curve: AppMotion.curve,
         height: 40,
         decoration: BoxDecoration(
-          color: selected
-              ? SwapifyColors.surface
-              : SwapifyColors.surface.withValues(alpha: 0),
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(

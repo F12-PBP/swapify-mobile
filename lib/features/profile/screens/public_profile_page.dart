@@ -6,6 +6,7 @@ import 'package:swapify_mobile/features/profile/widgets/profile_avatar.dart';
 import 'package:swapify_mobile/features/reviews/review.dart';
 import 'package:swapify_mobile/features/reviews/review_repository.dart';
 import 'package:swapify_mobile/features/reviews/screens/reviews_page.dart';
+import 'package:swapify_mobile/features/catalog/screens/discover_detail_page.dart';
 
 class PublicProfilePage extends StatefulWidget {
   const PublicProfilePage({
@@ -23,6 +24,7 @@ class PublicProfilePage extends StatefulWidget {
 class _PublicProfilePageState extends State<PublicProfilePage> {
   late Future<Profile> _profile;
   late Future<List<Review>> _reviews;
+  late Future<List<Map<String, dynamic>>> _pieces;
 
   @override
   void initState() {
@@ -35,6 +37,27 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
         .request('GET', 'profiles/${Uri.encodeComponent(widget.username)}/')
         .then(Profile.fromJson);
     _reviews = ReviewRepository(widget.api).forUser(widget.username);
+    _pieces = _loadPieces();
+  }
+
+  Future<List<Map<String, dynamic>>> _loadPieces() async {
+    final pieces = <Map<String, dynamic>>[];
+    var page = 1;
+    while (true) {
+      final response = await widget.api.request('GET', 'clothing/?page=$page');
+      final results = response['results'];
+      if (results is! List) {
+        throw const FormatException('Invalid catalogue response');
+      }
+      pieces.addAll(
+        results
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .where((item) => item['owner'] == widget.username),
+      );
+      if (response['next'] == null) return pieces;
+      page++;
+    }
   }
 
   @override
@@ -217,6 +240,135 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Listed pieces',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      FutureBuilder<List<Map<String, dynamic>>>(
+                        future: _pieces,
+                        builder: (context, snapshot) {
+                          if (snapshot.hasError) {
+                            return TextButton(
+                              onPressed: () => setState(() {
+                                _pieces = _loadPieces();
+                              }),
+                              child: const Text(
+                                'Could not load pieces. Try again',
+                              ),
+                            );
+                          }
+                          if (!snapshot.hasData) {
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          }
+                          final pieces = snapshot.data!;
+                          if (pieces.isEmpty) {
+                            return const Text(
+                              'No available pieces yet.',
+                              style: TextStyle(color: SwapifyColors.muted),
+                            );
+                          }
+                          return GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  crossAxisSpacing: 12,
+                                  mainAxisSpacing: 12,
+                                  childAspectRatio: .7,
+                                ),
+                            itemCount: pieces.length,
+                            itemBuilder: (context, index) {
+                              final item = pieces[index];
+                              final photo = item['image_url']?.toString() ?? '';
+                              return InkWell(
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => DiscoverDetailPage(
+                                      api: widget.api,
+                                      item: item,
+                                      related: pieces,
+                                    ),
+                                  ),
+                                ),
+                                child: Container(
+                                  clipBehavior: Clip.antiAlias,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: SwapifyColors.border,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: SizedBox(
+                                          width: double.infinity,
+                                          child: photo.isEmpty
+                                              ? const ColoredBox(
+                                                  color: Color(0xfff4f1f1),
+                                                  child: Icon(Icons.checkroom),
+                                                )
+                                              : Image.network(
+                                                  photo,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (_, _, _) =>
+                                                      const Icon(
+                                                        Icons.checkroom,
+                                                      ),
+                                                ),
+                                        ),
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.all(10),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              '${item['type'] ?? ''} · Size ${item['size'] ?? '—'}',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: SwapifyColors.muted,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              item['name']?.toString() ?? '',
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 24),
                       const Text(
                         'Preferences',
                         style: TextStyle(

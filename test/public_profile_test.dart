@@ -14,6 +14,23 @@ void main() {
     addTearDown(tester.view.reset);
     final client = ApiClient(
       client: MockClient((request) async {
+        if (request.url.path.endsWith('/clothing/')) {
+          return http.Response(
+            jsonEncode({
+              'results': [
+                {
+                  'owner': 'alex',
+                  'name': 'Knit jacket',
+                  'size': 'M',
+                  'type': 'tops',
+                },
+                {'owner': 'someone', 'name': 'Other item'},
+              ],
+              'next': null,
+            }),
+            200,
+          );
+        }
         if (request.url.path.endsWith('/reviews/')) {
           return http.Response(
             jsonEncode([
@@ -48,6 +65,8 @@ void main() {
     expect(find.text('Alex'), findsOneWidget);
     expect(find.text('Rating (1)'), findsOneWidget);
     expect(find.text('Depok'), findsWidgets);
+    expect(find.text('Knit jacket'), findsOneWidget);
+    expect(find.text('Other item'), findsNothing);
     await tester.ensureVisible(find.text('Lovely swap'));
     expect(find.text('Lovely swap'), findsOneWidget);
   });
