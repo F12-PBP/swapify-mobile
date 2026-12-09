@@ -13,7 +13,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        builder: (context, child) => MobileFrame(child: child!),
+        builder: (context, child) => MobileFrame(isWeb: true, child: child!),
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
@@ -30,16 +30,16 @@ void main() {
       ),
     );
 
-    expect(find.text('360.0'), findsOneWidget);
+    expect(find.text('390.0'), findsOneWidget);
     expect(
       tester.getRect(find.byType(Scaffold)),
-      const Rect.fromLTWH(420, 0, 360, 800),
+      const Rect.fromLTWH(405, 0, 390, 800),
     );
     await tester.tap(find.byKey(const Key('open')));
     await tester.pumpAndSettle();
     final dialog = tester.getRect(find.byType(AlertDialog));
-    expect(dialog.left, greaterThanOrEqualTo(420));
-    expect(dialog.right, lessThanOrEqualTo(780));
+    expect(dialog.left, greaterThanOrEqualTo(405));
+    expect(dialog.right, lessThanOrEqualTo(795));
   });
 
   testWidgets('uses the full viewport on a phone', (tester) async {
@@ -50,11 +50,48 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        builder: (context, child) => MobileFrame(child: child!),
+        builder: (context, child) => MobileFrame(isWeb: true, child: child!),
         home: const Scaffold(body: Text('Phone')),
       ),
     );
 
     expect(tester.getSize(find.byType(Scaffold)), const Size(430, 800));
+  });
+
+  testWidgets('centers the reference height on a tall web viewport', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MobileFrame(isWeb: true, child: child!),
+        home: const Scaffold(body: Text('Web')),
+      ),
+    );
+
+    expect(
+      tester.getRect(find.byType(Scaffold)),
+      const Rect.fromLTWH(405, 78, 390, 844),
+    );
+  });
+
+  testWidgets('does not constrain native desktop', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MobileFrame(isWeb: false, child: child!),
+        home: const Scaffold(body: Text('Native')),
+      ),
+    );
+
+    expect(tester.getSize(find.byType(Scaffold)), const Size(1200, 1000));
   });
 }
