@@ -229,6 +229,7 @@ Integrasi session, cookie, dan CSRF pada sisi Flutter masih dalam pengembangan.
 
 ## Daftar Endpoint API
 
+Seluruh endpoint DRF utama menggunakan prefix `/api/v1/`. ID swap request dan ruang chat berupa bilangan bulat, sedangkan ID pakaian dan transaksi berupa UUID.
 
 ### Authentication dan Profile & Location
 
@@ -246,7 +247,7 @@ Integrasi session, cookie, dan CSRF pada sisi Flutter masih dalam pengembangan.
     <tr><td><code>POST</code></td><td><code>/api/v1/profile/me/photo/</code></td><td>Mengunggah foto profil.</td></tr>
     <tr><td><code>PUT</code></td><td><code>/api/v1/profile/me/location/</code></td><td>Menyimpan lokasi profil.</td></tr>
     <tr><td><code>POST</code></td><td><code>/api/v1/locations/resolve/</code></td><td>Mengubah koordinat menjadi informasi area.</td></tr>
-    <tr><td><code>POST</code></td><td><code>/api/v1/profile/me/onboarding/{step}/</code></td><td>Menyimpan data onboarding pada tahap tertentu.</td></tr>
+    <tr><td><code>POST</code></td><td><code>/api/v1/profile/me/onboarding/{step}/</code></td><td>Menyimpan data onboarding pada tahap tertentu; step berupa bilangan bulat.</td></tr>
     <tr><td><code>GET</code></td><td><code>/api/v1/profiles/{username}/</code></td><td>Melihat profil publik pengguna.</td></tr>
   </tbody>
 </table>
@@ -285,19 +286,18 @@ Integrasi session, cookie, dan CSRF pada sisi Flutter masih dalam pengembangan.
 
 ### Transaction
 
-
 <table width="100%">
   <thead>
-    <tr><th width="15%">Method</th><th width="50%">Path modul</th><th width="35%">Keterangan</th></tr>
+    <tr><th width="15%">Method</th><th width="50%">Endpoint</th><th width="35%">Keterangan</th></tr>
   </thead>
   <tbody>
-    <tr><td><code>GET</code></td><td><code>{uuid}/</code></td><td>Melihat detail transaksi.</td></tr>
-    <tr><td><code>PUT</code>, <code>PATCH</code></td><td><code>{uuid}/update/</code></td><td>Mengubah detail transaksi.</td></tr>
-    <tr><td><code>POST</code></td><td><code>{uuid}/start/</code></td><td>Menyatakan kesiapan atau memulai transaksi.</td></tr>
-    <tr><td><code>POST</code></td><td><code>{uuid}/cancel/</code></td><td>Membatalkan status kesiapan pengguna.</td></tr>
-    <tr><td><code>POST</code></td><td><code>{uuid}/validate-resi/</code></td><td>Memvalidasi resi pihak lain.</td></tr>
-    <tr><td><code>POST</code></td><td><code>{uuid}/unvalidate-resi/</code></td><td>Membatalkan validasi resi.</td></tr>
-    <tr><td><code>POST</code></td><td><code>{uuid}/confirm-received/</code></td><td>Mengonfirmasi penerimaan barang.</td></tr>
+    <tr><td><code>GET</code></td><td><code>/api/v1/transaction/{uuid}/</code></td><td>Melihat detail transaksi.</td></tr>
+    <tr><td><code>PUT</code>, <code>PATCH</code></td><td><code>/api/v1/transaction/{uuid}/update/</code></td><td>Mengubah detail transaksi.</td></tr>
+    <tr><td><code>POST</code></td><td><code>/api/v1/transaction/{uuid}/start/</code></td><td>Menyatakan kesiapan atau memulai transaksi.</td></tr>
+    <tr><td><code>POST</code></td><td><code>/api/v1/transaction/{uuid}/cancel/</code></td><td>Membatalkan status kesiapan pengguna.</td></tr>
+    <tr><td><code>POST</code></td><td><code>/api/v1/transaction/{uuid}/validate-resi/</code></td><td>Memvalidasi resi pihak lain.</td></tr>
+    <tr><td><code>POST</code></td><td><code>/api/v1/transaction/{uuid}/unvalidate-resi/</code></td><td>Membatalkan validasi resi.</td></tr>
+    <tr><td><code>POST</code></td><td><code>/api/v1/transaction/{uuid}/confirm-received/</code></td><td>Mengonfirmasi penerimaan barang.</td></tr>
   </tbody>
 </table>
 
@@ -308,12 +308,14 @@ Integrasi session, cookie, dan CSRF pada sisi Flutter masih dalam pengembangan.
     <tr><th width="15%">Method</th><th width="50%">Endpoint</th><th width="35%">Keterangan</th></tr>
   </thead>
   <tbody>
-    <tr><td><code>GET</code></td><td><code>/chat/rooms/</code></td><td>Melihat daftar ruang chat pengguna.</td></tr>
-    <tr><td><code>GET</code></td><td><code>/chat/rooms/{id}/messages/</code></td><td>Melihat pesan pada ruang chat.</td></tr>
-    <tr><td><code>POST</code></td><td><code>/chat/rooms/{id}/messages/</code></td><td>Mengirim pesan pada ruang chat.</td></tr>
-    <tr><td><code>POST</code></td><td><code>/chat/rooms/{id}/read/</code></td><td>Menandai pesan sebagai telah dibaca.</td></tr>
+    <tr><td><code>GET</code></td><td><code>/api/v1/chat/rooms/</code></td><td>Melihat daftar ruang chat pengguna.</td></tr>
+    <tr><td><code>GET</code></td><td><code>/api/v1/chat/rooms/{id}/messages/</code></td><td>Melihat pesan pada ruang chat.</td></tr>
+    <tr><td><code>POST</code></td><td><code>/api/v1/chat/rooms/{id}/messages/</code></td><td>Mengirim pesan pada ruang chat.</td></tr>
+    <tr><td><code>POST</code></td><td><code>/api/v1/chat/rooms/{id}/read/</code></td><td>Menandai pesan sebagai telah dibaca.</td></tr>
   </tbody>
 </table>
+
+Endpoint chat di atas juga tersedia melalui prefix `/chat/rooms/`.
 
 ### Review & Rating
 
