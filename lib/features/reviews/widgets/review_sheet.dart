@@ -269,10 +269,55 @@ class ReviewSuccessPage extends StatelessWidget {
         children: [
           Expanded(
             child: Center(
-              child: SvgPicture.asset(
-                'assets/images/reviews/mascot_heart.svg',
-                width: 210,
-                height: 220,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    width: 300,
+                    height: 300,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Color(0xff5a0e17),
+                    ),
+                  ),
+                  SvgPicture.asset(
+                    'assets/images/reviews/mascot_heart.svg',
+                    width: 210,
+                    height: 220,
+                  ),
+                  const Positioned(
+                    top: 22,
+                    left: 40,
+                    child: Icon(
+                      Icons.circle,
+                      size: 12,
+                      color: Color(0xfff4bd53),
+                    ),
+                  ),
+                  const Positioned(
+                    top: 65,
+                    right: 28,
+                    child: Icon(
+                      Icons.favorite,
+                      size: 18,
+                      color: Color(0xffdd5168),
+                    ),
+                  ),
+                  const Positioned(
+                    bottom: 38,
+                    left: 25,
+                    child: Icon(Icons.star, size: 14, color: Color(0xffb5c7a2)),
+                  ),
+                  const Positioned(
+                    bottom: 26,
+                    right: 35,
+                    child: Icon(
+                      Icons.circle,
+                      size: 13,
+                      color: Color(0xfff4ce87),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

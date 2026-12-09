@@ -596,23 +596,52 @@ class _MethodSegmentedToggle extends StatelessWidget {
         color: _UpdateTransactionBottomSheetState._pillTrackBg,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Row(
+      child: Stack(
         children: [
-          Expanded(
-            child: _SegmentOption(
-              label: 'Meet Up',
-              icon: Icons.location_on_outlined,
-              isSelected: selected == TransactionMethod.meetup,
-              onTap: () => onChanged(TransactionMethod.meetup),
+          Positioned.fill(
+            child: LayoutBuilder(
+              builder: (context, constraints) => AnimatedAlign(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                alignment: selected == TransactionMethod.meetup
+                    ? Alignment.centerLeft
+                    : Alignment.centerRight,
+                child: Container(
+                  width: constraints.maxWidth / 2,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(999),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
-          Expanded(
-            child: _SegmentOption(
-              label: 'Delivery',
-              icon: Icons.local_shipping_outlined,
-              isSelected: selected == TransactionMethod.delivery,
-              onTap: () => onChanged(TransactionMethod.delivery),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: _SegmentOption(
+                  label: 'Meet Up',
+                  icon: Icons.location_on_outlined,
+                  isSelected: selected == TransactionMethod.meetup,
+                  onTap: () => onChanged(TransactionMethod.meetup),
+                ),
+              ),
+              Expanded(
+                child: _SegmentOption(
+                  label: 'Delivery',
+                  icon: Icons.local_shipping_outlined,
+                  isSelected: selected == TransactionMethod.delivery,
+                  onTap: () => onChanged(TransactionMethod.delivery),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -647,17 +676,8 @@ class _SegmentOption extends StatelessWidget {
         curve: Curves.easeOutCubic,
         padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 12),
         decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(999),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,

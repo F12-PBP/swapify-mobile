@@ -106,7 +106,10 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
     if (saved != null && mounted) {
       setState(() => transaction = saved);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Swap information updated.')),
+        const SnackBar(
+          showCloseIcon: true,
+          content: Text('Swap information updated.'),
+        ),
       );
     }
   }
@@ -131,18 +134,21 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
         transaction = result.transaction;
         _isActionSubmitting = false;
       });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(result.message)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(showCloseIcon: true, content: Text(result.message)),
+      );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isActionSubmitting = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(showCloseIcon: true, content: Text(e.message)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _isActionSubmitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
+          showCloseIcon: true,
           content: Text('Network error. Could not update tracking validation.'),
         ),
       );
@@ -169,18 +175,21 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
         transaction = result.transaction;
         _isActionSubmitting = false;
       });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(result.message)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(showCloseIcon: true, content: Text(result.message)),
+      );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isActionSubmitting = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(showCloseIcon: true, content: Text(e.message)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _isActionSubmitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
+          showCloseIcon: true,
           content: Text('Network error. Could not update ready status.'),
         ),
       );
@@ -201,18 +210,21 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
         transaction = result.transaction;
         _isActionSubmitting = false;
       });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(result.message)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(showCloseIcon: true, content: Text(result.message)),
+      );
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isActionSubmitting = false);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(showCloseIcon: true, content: Text(e.message)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _isActionSubmitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
+          showCloseIcon: true,
           content: Text('Network error. Could not confirm item receipt.'),
         ),
       );

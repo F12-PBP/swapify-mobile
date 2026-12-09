@@ -814,6 +814,7 @@ class CatalogPageState extends State<CatalogPage> {
                   index %= slides.length;
                   final slide = slides[index];
                   return Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 20),
                     width: double.infinity,
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
