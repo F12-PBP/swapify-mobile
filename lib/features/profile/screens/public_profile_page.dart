@@ -501,7 +501,12 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
                               onPressed: () => Navigator.push(
                                 context,
                                 MaterialPageRoute<void>(
-                                  builder: (_) => ReviewsPage(reviews: reviews),
+                                  builder: (_) => ReviewsPage(
+                                    reviews: reviews,
+                                    ownerName: profile.displayName.isEmpty
+                                        ? profile.username
+                                        : profile.displayName,
+                                  ),
                                 ),
                               ),
                               child: Text('See all ${reviews.length} reviews'),

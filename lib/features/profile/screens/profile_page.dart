@@ -123,12 +123,6 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  void _search() => Navigator.push(
-    context,
-    MaterialPageRoute<void>(
-      builder: (_) => PublicProfileSearch(session: widget.session),
-    ),
-  );
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.session,
@@ -421,23 +415,10 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: DesignButton(
-                                label: 'Edit Location',
-                                outline: true,
-                                onPressed: () => _edit(FormMode.location),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: DesignButton(
-                                label: 'Edit Profile',
-                                onPressed: () => _edit(FormMode.details),
-                              ),
-                            ),
-                          ],
+                        DesignButton(
+                          label: 'See My Wardrobe',
+                          outline: true,
+                          onPressed: _openWardrobe,
                         ),
                         const SizedBox(height: 24),
                         _SectionHeader(
@@ -582,8 +563,10 @@ class _ProfilePageState extends State<ProfilePage> {
                                     onPressed: () => Navigator.push(
                                       context,
                                       MaterialPageRoute<void>(
-                                        builder: (_) =>
-                                            ReviewsPage(reviews: values),
+                                        builder: (_) => ReviewsPage(
+                                          reviews: values,
+                                          api: widget.session.api,
+                                        ),
                                       ),
                                     ),
                                     style: FilledButton.styleFrom(
@@ -606,22 +589,6 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                           child: Column(
                             children: [
-                              ListTile(
-                                leading: const Icon(Icons.checkroom_outlined),
-                                title: const Text('My wardrobe'),
-                                trailing: const Icon(Icons.chevron_right),
-                                onTap: _openWardrobe,
-                              ),
-                              const Divider(height: 1),
-                              ListTile(
-                                leading: const Icon(
-                                  Icons.person_search_outlined,
-                                ),
-                                title: const Text('Find a profile'),
-                                trailing: const Icon(Icons.chevron_right),
-                                onTap: _search,
-                              ),
-                              const Divider(height: 1),
                               ListTile(
                                 leading: SizedBox(
                                   width: 20,
@@ -713,9 +680,8 @@ class _PreferenceTag extends StatelessWidget {
           width: 16,
           height: 16,
           child: SvgPicture.asset(
-            value == 'bags'
-                ? 'assets/images/profile/bag.svg'
-                : 'assets/images/profile/shirt.svg',
+            'assets/images/onboarding/${styleChoices.containsKey(value) ? value : 'tops'}.svg',
+            colorFilter: const ColorFilter.mode(darkRed, BlendMode.srcIn),
           ),
         ),
         const SizedBox(width: 6),

@@ -4,6 +4,13 @@ import 'review.dart';
 class ReviewRepository {
   ReviewRepository(this.api);
   final ApiClient api;
+  Future<List<Review>> given() async {
+    final data = await api.requestList('reviews/given/');
+    return data
+        .map((item) => Review.fromJson(Map<String, dynamic>.from(item as Map)))
+        .toList();
+  }
+
   Future<void> submit({
     required String transactionId,
     required int rating,
