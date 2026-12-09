@@ -15,6 +15,7 @@ void main() {
     final client = ApiClient(
       client: MockClient((request) async {
         if (request.url.path.endsWith('/clothing/')) {
+          expect(request.url.path, '/api/v1/profiles/alex/clothing/');
           return http.Response(
             jsonEncode({
               'results': [
@@ -51,6 +52,8 @@ void main() {
             'city': 'Depok',
             'bio': 'Hello',
             'preferences': ['tops'],
+            'completed_swaps': 7,
+            'listed_count': 1,
           }),
           200,
         );
@@ -64,6 +67,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Alex'), findsOneWidget);
     expect(find.text('Rating (1)'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+    expect(find.text('Listed'), findsOneWidget);
     expect(find.text('Depok'), findsWidgets);
     expect(find.text('Knit jacket'), findsOneWidget);
     expect(find.text('Other item'), findsNothing);

@@ -8,9 +8,12 @@ class Profile {
       district = json['district'] as String? ?? '',
       city = json['city'] as String? ?? '',
       province = json['province'] as String? ?? '',
+      listedCount = json['listed_count'] as int?,
+      completedSwaps = json['completed_swaps'] as int?,
       onboardingCompleted = json['onboarding_completed'] as bool? ?? false;
   final String username, displayName, bio, district, city, province;
   final String? photoUrl;
+  final int? listedCount, completedSwaps;
   final List<String> preferences;
   final bool onboardingCompleted;
 }

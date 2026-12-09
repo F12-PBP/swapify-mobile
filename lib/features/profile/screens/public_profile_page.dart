@@ -47,7 +47,10 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
     final pieces = <Map<String, dynamic>>[];
     var page = 1;
     while (true) {
-      final response = await widget.api.request('GET', 'clothing/?page=$page');
+      final response = await widget.api.request(
+        'GET',
+        'profiles/${Uri.encodeComponent(widget.username)}/clothing/?page=$page',
+      );
       final results = response['results'];
       if (results is! List) {
         throw const FormatException('Invalid catalogue response');
@@ -206,30 +209,22 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
-                              const Icon(
-                                Icons.star_rounded,
-                                color: Color(0xff9e9766),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
+                              _profileStat(
                                 average?.toStringAsFixed(1) ?? '—',
-                                style: const TextStyle(
-                                  color: SwapifyColors.primary,
-                                  fontFamily: 'Fraunces',
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
                                 reviews == null
                                     ? 'Rating'
                                     : 'Rating (${reviews.length})',
-                                style: const TextStyle(
-                                  color: SwapifyColors.muted,
-                                ),
+                                star: true,
+                              ),
+                              _profileStat(
+                                profile.completedSwaps?.toString() ?? '—',
+                                'Swaps done',
+                              ),
+                              _profileStat(
+                                profile.listedCount?.toString() ?? '—',
+                                'Listed',
                               ),
                             ],
                           ),
@@ -428,6 +423,36 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
                         ),
                       ),
                       const SizedBox(height: 10),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Stack(
+                          children: [
+                            SizedBox(
+                              height: 140,
+                              width: double.infinity,
+                              child: Image.asset(
+                                'assets/images/onboarding/map.png',
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                            const Positioned(
+                              left: 8,
+                              top: 8,
+                              child: ColoredBox(
+                                color: Colors.white,
+                                child: Padding(
+                                  padding: EdgeInsets.all(4),
+                                  child: Text(
+                                    'Example map',
+                                    style: TextStyle(fontSize: 10),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       Text(
                         location.isEmpty ? 'Location not shared.' : location,
                         style: const TextStyle(color: SwapifyColors.muted),
@@ -494,3 +519,29 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
     ),
   );
 }
+
+Widget _profileStat(String value, String label, {bool star = false}) => Column(
+  children: [
+    Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (star)
+          const Icon(Icons.star_rounded, color: Color(0xff9e9766), size: 18),
+        Text(
+          value,
+          style: const TextStyle(
+            color: SwapifyColors.primary,
+            fontFamily: 'Fraunces',
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    ),
+    const SizedBox(height: 3),
+    Text(
+      label,
+      style: const TextStyle(color: SwapifyColors.muted, fontSize: 10),
+    ),
+  ],
+);
