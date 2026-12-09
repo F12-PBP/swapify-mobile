@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
@@ -25,6 +27,7 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
   late Future<Profile> _profile;
   late Future<List<Review>> _reviews;
   late Future<List<Map<String, dynamic>>> _pieces;
+  bool _showAllPieces = false;
 
   @override
   void initState() {
@@ -251,6 +254,23 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
                               ),
                             ),
                           ),
+                          FutureBuilder<List<Map<String, dynamic>>>(
+                            future: _pieces,
+                            builder: (context, snapshot) {
+                              final count = snapshot.data?.length ?? 0;
+                              if (count <= 2) return const SizedBox.shrink();
+                              return TextButton(
+                                onPressed: () => setState(
+                                  () => _showAllPieces = !_showAllPieces,
+                                ),
+                                child: Text(
+                                  _showAllPieces
+                                      ? 'Show less'
+                                      : 'See all $count',
+                                ),
+                              );
+                            },
+                          ),
                         ],
                       ),
                       const SizedBox(height: 12),
@@ -289,7 +309,9 @@ class _PublicProfilePageState extends State<PublicProfilePage> {
                                   mainAxisSpacing: 12,
                                   childAspectRatio: .7,
                                 ),
-                            itemCount: pieces.length,
+                            itemCount: _showAllPieces
+                                ? pieces.length
+                                : math.min(pieces.length, 2),
                             itemBuilder: (context, index) {
                               final item = pieces[index];
                               final photo = item['image_url']?.toString() ?? '';

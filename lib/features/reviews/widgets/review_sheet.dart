@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
@@ -272,6 +274,10 @@ class ReviewSuccessPage extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
+                  CustomPaint(
+                    size: const Size(320, 320),
+                    painter: _OrbitPainter(),
+                  ),
                   Container(
                     width: 300,
                     height: 300,
@@ -370,4 +376,27 @@ class ReviewSuccessPage extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _OrbitPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xffb55a62)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final rect = Offset.zero & size;
+    for (var i = 0; i < 72; i++) {
+      canvas.drawArc(
+        rect.deflate(2),
+        i * math.pi / 36,
+        math.pi / 72,
+        false,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
