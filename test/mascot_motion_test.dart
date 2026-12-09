@@ -20,9 +20,7 @@ void main() {
       testWidgets('$style moves, then rests so the screen can settle', (
         tester,
       ) async {
-        await tester.pumpWidget(
-          app(MascotMotion(style: style, child: mascot)),
-        );
+        await tester.pumpWidget(app(MascotMotion(style: style, child: mascot)));
         final start = position(tester);
         var moved = false;
         for (var i = 0; i < 30; i++) {
