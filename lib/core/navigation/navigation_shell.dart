@@ -8,6 +8,7 @@ import '../../features/auth/session_controller.dart';
 import '../../features/catalog/screens/catalog_page.dart';
 import '../../features/chat/screens/chat_page.dart';
 import '../../features/profile/screens/profile_page.dart';
+import '../../features/profile/profile_forms.dart';
 import '../../features/swaps/screens/swaps_page.dart';
 
 class NavigationShell extends StatefulWidget {
@@ -33,7 +34,8 @@ class _NavigationShellState extends State<NavigationShell> {
       initialPublicView: true,
       showViewToggle: false,
       locationLabelBuilder: () => widget.session.profile?.city,
-      onUpdateLocation: () => setState(() => _selectedIndex = _profileIndex),
+      onUpdateLocation: _editLocation,
+      onSwapProposed: () => setState(() => _selectedIndex = _swapsIndex),
       onViewWardrobe: _openWardrobe,
       onOpenProfile: () => setState(() => _selectedIndex = _profileIndex),
       profileNameBuilder: () => widget.session.profile?.displayName,
@@ -50,6 +52,18 @@ class _NavigationShellState extends State<NavigationShell> {
     ProfilePage(session: widget.session, onOpenWardrobe: _openWardrobe),
   ];
 
+  Future<void> _editLocation() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Edit location')),
+          body: ProfileForm(session: widget.session, mode: FormMode.location),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
   void _openWardrobe() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -59,7 +73,7 @@ class _NavigationShellState extends State<NavigationShell> {
           onBack: () => Navigator.of(routeContext).pop(),
           onUpdateLocation: () {
             Navigator.of(routeContext).pop();
-            setState(() => _selectedIndex = _profileIndex);
+            _editLocation();
           },
         ),
       ),

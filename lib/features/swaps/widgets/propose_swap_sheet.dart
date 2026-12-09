@@ -12,7 +12,7 @@ import 'package:swapify_mobile/features/swaps/widgets/swap_bits.dart';
 
 /// Lets the person offer one of their pieces for [item], a piece as the
 /// catalog endpoints return it.
-Future<void> proposeSwap(
+Future<bool> proposeSwap(
   BuildContext context, {
   required ApiClient api,
   required Map<String, dynamic> item,
@@ -21,12 +21,13 @@ Future<void> proposeSwap(
     context,
     (_) => ProposeSwapSheet(api: api, requested: SwapPiece.fromJson(item)),
   );
-  if (sent != true || !context.mounted) return;
+  if (sent != true || !context.mounted) return false;
   showAppMessage(
     context,
     'Swap request sent. Follow it under Swaps, in Sent.',
     kind: AppMessageKind.success,
   );
+  return true;
 }
 
 class ProposeSwapButton extends StatelessWidget {

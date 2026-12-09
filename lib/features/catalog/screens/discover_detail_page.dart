@@ -347,7 +347,7 @@ class _DiscoverDetailPageState extends State<DiscoverDetailPage> {
                               item: _related[i],
                               onTap: () =>
                                   Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute<void>(
+                                    MaterialPageRoute<bool>(
                                       builder: (_) => DiscoverDetailPage(
                                         api: widget.api,
                                         item: _related[i],
@@ -372,8 +372,16 @@ class _DiscoverDetailPageState extends State<DiscoverDetailPage> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
                 child: ProposeSwapButton(
-                  onPressed: () =>
-                      proposeSwap(context, api: widget.api, item: item),
+                  onPressed: () async {
+                    final sent = await proposeSwap(
+                      context,
+                      api: widget.api,
+                      item: item,
+                    );
+                    if (sent && context.mounted) {
+                      Navigator.of(context).pop(true);
+                    }
+                  },
                 ),
               ),
             )

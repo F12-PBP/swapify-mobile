@@ -18,6 +18,7 @@ class CatalogPage extends StatefulWidget {
     this.initialPublicView = false,
     this.locationLabelBuilder,
     this.onUpdateLocation,
+    this.onSwapProposed,
     this.onViewWardrobe,
     this.onBack,
     this.onOpenProfile,
@@ -30,6 +31,7 @@ class CatalogPage extends StatefulWidget {
   final bool initialPublicView;
   final String? Function()? locationLabelBuilder;
   final VoidCallback? onUpdateLocation;
+  final VoidCallback? onSwapProposed;
   final VoidCallback? onViewWardrobe;
   final VoidCallback? onBack;
   final VoidCallback? onOpenProfile;
@@ -50,8 +52,9 @@ class CatalogPageState extends State<CatalogPage> {
 
   final _scrollController = ScrollController();
   final _searchController = TextEditingController();
-  final _bannerController = PageController();
+  final _bannerController = PageController(initialPage: 3000);
   Timer? _bannerTimer;
+  Timer? _searchTimer;
   int _bannerIndex = 0;
   bool _bannerDragging = false;
   String _category = '';
@@ -84,7 +87,7 @@ class CatalogPageState extends State<CatalogPage> {
         return;
       }
       _bannerController.animateToPage(
-        (_bannerIndex + 1) % 3,
+        (_bannerController.page?.round() ?? 3000) + 1,
         duration: const Duration(milliseconds: 500),
         curve: Curves.easeInOut,
       );
@@ -100,6 +103,7 @@ class CatalogPageState extends State<CatalogPage> {
       ..removeListener(_loadMoreWhenNearEnd)
       ..dispose();
     _bannerTimer?.cancel();
+    _searchTimer?.cancel();
     _bannerController.dispose();
     _searchController.dispose();
     super.dispose();
@@ -125,7 +129,10 @@ class CatalogPageState extends State<CatalogPage> {
     return '$_endpoint?${Uri(queryParameters: query).query}';
   }
 
-  Future<void> _loadItems({bool append = false}) async {
+  Future<void> _loadItems({
+    bool append = false,
+    bool preserveItems = false,
+  }) async {
     if (append) {
       if (_loadingMore || !_hasMore) return;
       setState(() => _loadingMore = true);
@@ -137,7 +144,7 @@ class CatalogPageState extends State<CatalogPage> {
         _error = null;
         _page = 1;
         _hasMore = false;
-        _items = [];
+        if (!preserveItems) _items = [];
         if (_selectedFilter == 'all') _total = 0;
       });
     }
@@ -283,12 +290,13 @@ class CatalogPageState extends State<CatalogPage> {
 
   Future<void> _showItem(Map<String, dynamic> item) async {
     if (_showPublicView) {
-      await Navigator.of(context).push<void>(
+      final proposed = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (_) =>
               DiscoverDetailPage(api: widget.api, item: item, related: _items),
         ),
       );
+      if (proposed == true && mounted) widget.onSwapProposed?.call();
       return;
     }
     final action = await showModalBottomSheet<String>(
@@ -323,7 +331,8 @@ class CatalogPageState extends State<CatalogPage> {
     } else if (action == 'delete') {
       await _deleteItem(item);
     } else if (action == 'swap') {
-      await proposeSwap(context, api: widget.api, item: item);
+      final proposed = await proposeSwap(context, api: widget.api, item: item);
+      if (proposed && mounted) widget.onSwapProposed?.call();
     }
   }
 
@@ -410,11 +419,11 @@ class CatalogPageState extends State<CatalogPage> {
                     )
                   else
                     SliverToBoxAdapter(child: _header(theme)),
-                  if (_showPublicView)
+                  if (_showPublicView && _searchController.text.trim().isEmpty)
                     SliverToBoxAdapter(child: _discoverHero()),
-                  if (_showPublicView)
+                  if (_showPublicView && _searchController.text.trim().isEmpty)
                     SliverToBoxAdapter(child: _discoverFilters())
-                  else
+                  else if (!_showPublicView)
                     SliverToBoxAdapter(child: _filterBar()),
                   if (_loading && _items.isEmpty)
                     const SliverFillRemaining(
@@ -707,6 +716,16 @@ class CatalogPageState extends State<CatalogPage> {
               Expanded(
                 child: TextField(
                   controller: _searchController,
+                  onTapOutside: (_) =>
+                      FocusManager.instance.primaryFocus?.unfocus(),
+                  onChanged: (_) {
+                    setState(() {});
+                    _searchTimer?.cancel();
+                    _searchTimer = Timer(
+                      const Duration(milliseconds: 350),
+                      _loadItems,
+                    );
+                  },
                   textInputAction: TextInputAction.search,
                   onSubmitted: (_) => _loadItems(),
                   decoration: InputDecoration(
@@ -726,16 +745,18 @@ class CatalogPageState extends State<CatalogPage> {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
-              Material(
-                color: const Color(0xFFF5C45E),
-                shape: const CircleBorder(),
-                child: IconButton(
-                  onPressed: _showDiscoverFilters,
-                  icon: const Icon(Icons.tune),
-                  tooltip: 'Filter finds',
+              if (_searchController.text.trim().isEmpty) ...[
+                const SizedBox(width: 10),
+                Material(
+                  color: const Color(0xFFF5C45E),
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    onPressed: _showDiscoverFilters,
+                    icon: const Icon(Icons.tune),
+                    tooltip: 'Filter finds',
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ],
@@ -768,7 +789,7 @@ class CatalogPageState extends State<CatalogPage> {
       ),
     ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+      padding: const EdgeInsets.fromLTRB(0, 20, 0, 12),
       child: Column(
         children: [
           SizedBox(
@@ -787,9 +808,10 @@ class CatalogPageState extends State<CatalogPage> {
                   },
                 ),
                 controller: _bannerController,
-                itemCount: slides.length,
-                onPageChanged: (value) => setState(() => _bannerIndex = value),
+                onPageChanged: (value) =>
+                    setState(() => _bannerIndex = value % slides.length),
                 itemBuilder: (context, index) {
+                  index %= slides.length;
                   final slide = slides[index];
                   return Container(
                     width: double.infinity,
@@ -1033,7 +1055,7 @@ class CatalogPageState extends State<CatalogPage> {
                         customBorder: const CircleBorder(),
                         onTap: () {
                           setState(() => _category = category.$1);
-                          _loadItems();
+                          _loadItems(preserveItems: true);
                         },
                         child: SizedBox.square(
                           dimension: 52,
