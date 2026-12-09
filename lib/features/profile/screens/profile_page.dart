@@ -13,6 +13,7 @@ import '../../reviews/review_repository.dart';
 import '../../reviews/screens/reviews_page.dart';
 import '../profile.dart';
 import 'public_profile_page.dart';
+import '../widgets/profile_avatar.dart';
 import '../profile_forms.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -723,27 +724,6 @@ class _PreferenceTag extends StatelessWidget {
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
         ),
       ],
-    ),
-  );
-}
-
-class ProfileAvatar extends StatelessWidget {
-  const ProfileAvatar({super.key, required this.profile, this.radius = 42});
-  final Profile profile;
-  final double radius;
-  @override
-  Widget build(BuildContext context) => CircleAvatar(
-    radius: radius,
-    backgroundColor: SwapifyColors.primaryLight,
-    foregroundColor: SwapifyColors.primary,
-    foregroundImage: profile.photoUrl == null || profile.photoUrl!.isEmpty
-        ? null
-        : NetworkImage(profile.photoUrl!),
-    child: Text(
-      profile.displayName.isEmpty
-          ? '?'
-          : profile.displayName.substring(0, 1).toUpperCase(),
-      style: const TextStyle(fontFamily: 'Fraunces', fontSize: 28),
     ),
   );
 }

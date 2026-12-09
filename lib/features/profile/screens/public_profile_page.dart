@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
 import 'package:swapify_mobile/features/profile/profile.dart';
-import 'package:swapify_mobile/features/profile/screens/profile_page.dart'
-    show ProfileAvatar;
+import 'package:swapify_mobile/features/profile/widgets/profile_avatar.dart';
 import 'package:swapify_mobile/features/reviews/review.dart';
 import 'package:swapify_mobile/features/reviews/review_repository.dart';
 import 'package:swapify_mobile/features/reviews/screens/reviews_page.dart';
