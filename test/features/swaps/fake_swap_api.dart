@@ -19,6 +19,8 @@ class FakeSwapApi {
   /// When set, new requests are refused with this reason.
   String? refusal;
 
+  final Map<String, Map<String, dynamic>> transactions = {};
+
   /// When set, every request is answered with this error.
   (int, String)? failure;
 
@@ -43,6 +45,22 @@ class FakeSwapApi {
     if (parts.first == 'clothing') {
       final pieces = parts.contains('me') ? myPieces : otherPieces;
       return _json({'count': pieces.length, 'next': null, 'results': pieces});
+    }
+    if (parts.first == 'transaction') {
+      final id = parts[1];
+      return _json(
+        transactions[id] ??
+            {
+              'id': id,
+              'swap_request': '1',
+              'requester': 'rizqymuh',
+              'owner': 'me',
+              'method': 'Meetup',
+              'status': 'Waiting',
+              'requester_started': false,
+              'owner_started': false,
+            },
+      );
     }
     if (request.method == 'POST' && parts.length == 1) {
       if (refusal != null) return _json({'detail': refusal!}, 400);

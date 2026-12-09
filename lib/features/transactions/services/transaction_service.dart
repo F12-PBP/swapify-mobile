@@ -1,62 +1,32 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
+import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/features/transactions/models/transaction.dart';
 
-/// Exception thrown when an API request returns a non-2xx status code.
-class ApiException implements Exception {
-  const ApiException(this.statusCode, this.message);
-
-  final int statusCode;
-  final String message;
-
-  @override
-  String toString() => 'ApiException($statusCode): $message';
-}
+export 'package:swapify_mobile/core/api/api_client.dart' show ApiException;
 
 /// Return type for POST action endpoints that return both a status message
 /// and the updated transaction object.
 typedef TransactionActionResult = ({String message, Transaction transaction});
 
-/// HTTP client for Swapify's Transaction DRF endpoints.
+/// Client for Swapify's Transaction DRF endpoints using the shared [ApiClient].
 class TransactionService {
-  TransactionService({
-    http.Client? client,
-    this.baseUrl = 'http://10.0.2.2:8000',
-  }) : _client = client ?? http.Client();
+  TransactionService(this._api);
 
-  final http.Client _client;
-  final String baseUrl;
+  final ApiClient _api;
 
-  Uri _uri(String path) => Uri.parse('$baseUrl$path');
-
-  Map<String, String> _authHeaders(String token, {bool jsonBody = false}) => {
-    'Accept': 'application/json',
-    if (jsonBody) 'Content-Type': 'application/json; charset=UTF-8',
-    'Authorization': 'Token $token',
-  };
-
-  /// GET /api/transactions/`<transaction_id>`/
-  Future<Transaction> getTransaction(
-    String transactionId, {
-    required String token,
-  }) async {
-    final response = await _client.get(
-      _uri('/api/transactions/$transactionId/'),
-      headers: _authHeaders(token),
-    );
-    _ensureSuccess(response);
-
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-    return Transaction.fromJson(decoded);
+  /// GET /api/v1/transaction/`<transaction_id>`/
+  Future<Transaction> getTransaction(String transactionId) async {
+    final decoded = await _api.request('GET', 'transaction/$transactionId/');
+    final payload = decoded['transaction'] is Map<String, dynamic>
+        ? decoded['transaction'] as Map<String, dynamic>
+        : decoded;
+    return Transaction.fromJson(payload);
   }
 
-  /// PATCH /api/transactions/`<transaction_id>`/update/
+  /// PATCH /api/v1/transaction/`<transaction_id>`/update/
   Future<Transaction> updateTransaction(
     String transactionId, {
     required Transaction transaction,
     required bool isRequester,
-    required String token,
   }) async {
     final isMeetup = transaction.method == TransactionMethod.meetup;
 
@@ -80,95 +50,42 @@ class TransactionService {
       },
     };
 
-    final response = await _client.patch(
-      _uri('/api/transactions/$transactionId/update/'),
-      headers: _authHeaders(token, jsonBody: true),
-      body: jsonEncode(payload),
+    final decoded = await _api.request(
+      'PATCH',
+      'transaction/$transactionId/update/',
+      data: payload,
     );
-    _ensureSuccess(response);
-
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
     return Transaction.fromJson(decoded);
   }
 
-  /// POST /api/transactions/`<transaction_id>`/start/
-  Future<TransactionActionResult> startTransaction(
-    String transactionId, {
-    required String token,
-  }) => _postAction('/api/transactions/$transactionId/start/', token: token);
+  /// POST /api/v1/transaction/`<transaction_id>`/start/
+  Future<TransactionActionResult> startTransaction(String transactionId) =>
+      _postAction('transaction/$transactionId/start/');
 
-  /// POST /api/transactions/`<transaction_id>`/cancel/
+  /// POST /api/v1/transaction/`<transaction_id>`/cancel/
   Future<TransactionActionResult> cancelReadyTransaction(
-    String transactionId, {
-    required String token,
-  }) => _postAction('/api/transactions/$transactionId/cancel/', token: token);
+    String transactionId,
+  ) => _postAction('transaction/$transactionId/cancel/');
 
-  /// POST /api/transactions/`<transaction_id>`/validate-resi/
-  Future<TransactionActionResult> validateResi(
-    String transactionId, {
-    required String token,
-  }) => _postAction(
-    '/api/transactions/$transactionId/validate-resi/',
-    token: token,
-  );
+  /// POST /api/v1/transaction/`<transaction_id>`/validate-resi/
+  Future<TransactionActionResult> validateResi(String transactionId) =>
+      _postAction('transaction/$transactionId/validate-resi/');
 
-  /// POST /api/transactions/`<transaction_id>`/unvalidate-resi/
-  Future<TransactionActionResult> unvalidateResi(
-    String transactionId, {
-    required String token,
-  }) => _postAction(
-    '/api/transactions/$transactionId/unvalidate-resi/',
-    token: token,
-  );
+  /// POST /api/v1/transaction/`<transaction_id>`/unvalidate-resi/
+  Future<TransactionActionResult> unvalidateResi(String transactionId) =>
+      _postAction('transaction/$transactionId/unvalidate-resi/');
 
-  /// POST /api/transactions/`<transaction_id>`/confirm-received/
-  Future<TransactionActionResult> confirmReceived(
-    String transactionId, {
-    required String token,
-  }) => _postAction(
-    '/api/transactions/$transactionId/confirm-received/',
-    token: token,
-  );
+  /// POST /api/v1/transaction/`<transaction_id>`/confirm-received/
+  Future<TransactionActionResult> confirmReceived(String transactionId) =>
+      _postAction('transaction/$transactionId/confirm-received/');
 
-  Future<TransactionActionResult> _postAction(
-    String path, {
-    required String token,
-  }) async {
-    final response = await _client.post(
-      _uri(path),
-      headers: _authHeaders(token),
-    );
-    _ensureSuccess(response);
-
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+  Future<TransactionActionResult> _postAction(String path) async {
+    final decoded = await _api.request('POST', path);
     return (
       message: decoded['message'] as String? ?? 'Success',
       transaction: Transaction.fromJson(
         decoded['transaction'] as Map<String, dynamic>,
       ),
     );
-  }
-
-  void _ensureSuccess(http.Response response) {
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      return;
-    }
-
-    var errorMessage = response.body;
-    try {
-      final decoded = jsonDecode(response.body);
-      if (decoded is Map<String, dynamic>) {
-        if (decoded['detail'] is String) {
-          errorMessage = decoded['detail'] as String;
-        } else if (decoded['error'] is List &&
-            (decoded['error'] as List).isNotEmpty) {
-          errorMessage = (decoded['error'] as List).join('\n');
-        }
-      }
-    } catch (_) {
-      // Keep raw response body if not JSON
-    }
-
-    throw ApiException(response.statusCode, errorMessage);
   }
 }

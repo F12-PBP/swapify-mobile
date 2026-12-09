@@ -10,7 +10,6 @@ Future<Transaction?> showUpdateTransactionBottomSheet(
   required Transaction transaction,
   required bool isRequester,
   required TransactionService service,
-  required String token,
 }) {
   return showModalBottomSheet<Transaction>(
     context: context,
@@ -21,7 +20,6 @@ Future<Transaction?> showUpdateTransactionBottomSheet(
       transaction: transaction,
       isRequester: isRequester,
       service: service,
-      token: token,
     ),
   );
 }
@@ -31,13 +29,11 @@ class _UpdateTransactionBottomSheet extends StatefulWidget {
     required this.transaction,
     required this.isRequester,
     required this.service,
-    required this.token,
   });
 
   final Transaction transaction;
   final bool isRequester;
   final TransactionService service;
-  final String token;
 
   @override
   State<_UpdateTransactionBottomSheet> createState() =>
@@ -270,7 +266,6 @@ class _UpdateTransactionBottomSheetState
         tx.id!,
         transaction: draft,
         isRequester: widget.isRequester,
-        token: widget.token,
       );
 
       if (!mounted) return;

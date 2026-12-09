@@ -7,14 +7,14 @@ part of 'transaction.dart';
 // **************************************************************************
 
 Transaction _$TransactionFromJson(Map<String, dynamic> json) => Transaction(
-  id: json['id'] as String?,
-  swapRequest: json['swap_request'] as String,
-  method:
-      $enumDecodeNullable(_$TransactionMethodEnumMap, json['method']) ??
-      TransactionMethod.meetup,
-  status:
-      $enumDecodeNullable(_$TransactionStatusEnumMap, json['status']) ??
-      TransactionStatus.waiting,
+  id: Transaction._nullableStringFromJson(json['id']),
+  swapRequest: Transaction._stringFromJson(json['swap_request']),
+  method: json['method'] == null
+      ? TransactionMethod.meetup
+      : Transaction._methodFromJson(json['method']),
+  status: json['status'] == null
+      ? TransactionStatus.waiting
+      : Transaction._statusFromJson(json['status']),
   requesterCourier: json['requester_courier'] as String?,
   requesterResi: json['requester_resi'] as String?,
   requesterDeliveryEstimate: json['requester_delivery_estimate'] == null
@@ -56,7 +56,7 @@ Map<String, dynamic> _$TransactionToJson(
   Transaction instance,
 ) => <String, dynamic>{
   'swap_request': instance.swapRequest,
-  'method': _$TransactionMethodEnumMap[instance.method]!,
+  'method': Transaction._methodToJson(instance.method),
   'status': _$TransactionStatusEnumMap[instance.status]!,
   'requester_courier': instance.requesterCourier,
   'requester_resi': instance.requesterResi,
@@ -77,11 +77,6 @@ Map<String, dynamic> _$TransactionToJson(
   'reported_at': instance.reportedAt?.toIso8601String(),
   'requester_started': instance.requesterStarted,
   'owner_started': instance.ownerStarted,
-};
-
-const _$TransactionMethodEnumMap = {
-  TransactionMethod.meetup: 'Meetup',
-  TransactionMethod.delivery: 'Delivery',
 };
 
 const _$TransactionStatusEnumMap = {

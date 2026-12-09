@@ -5,6 +5,7 @@ import 'package:swapify_mobile/core/theme/app_theme.dart'; // Adjust filename if
 import 'package:swapify_mobile/features/transactions/models/transaction.dart';
 import 'package:swapify_mobile/features/transactions/screens/transaction_update_sheet.dart';
 import 'package:swapify_mobile/features/transactions/services/transaction_service.dart';
+import 'package:swapify_mobile/core/api/api_client.dart';
 
 /// Lightweight summary of a clothing item in the swap request.
 class SwapPieceItem {
@@ -23,7 +24,7 @@ class TransactionDetailScreen extends StatefulWidget {
     required this.requesterName,
     required this.ownerName,
     required this.isRequester,
-    required this.token,
+    required this.api,
     this.service,
     this.offeredClothing,
     this.requestedClothing,
@@ -37,7 +38,7 @@ class TransactionDetailScreen extends StatefulWidget {
   final String requesterName;
   final String ownerName;
   final bool isRequester;
-  final String token;
+  final ApiClient api;
   final TransactionService? service;
   final SwapPieceItem? offeredClothing;
   final SwapPieceItem? requestedClothing;
@@ -75,7 +76,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
   void initState() {
     super.initState();
     transaction = widget.transaction;
-    service = widget.service ?? TransactionService();
+    service = widget.service ?? TransactionService(widget.api);
     isRequester = widget.isRequester;
   }
 
@@ -93,7 +94,6 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
       transaction: transaction,
       isRequester: isRequester,
       service: service,
-      token: widget.token,
     );
 
     if (saved != null && mounted) {
@@ -116,8 +116,8 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
 
     try {
       final result = partnerResiValid
-          ? await service.unvalidateResi(txId, token: widget.token)
-          : await service.validateResi(txId, token: widget.token);
+          ? await service.unvalidateResi(txId)
+          : await service.validateResi(txId);
 
       if (!mounted) return;
       setState(() {
@@ -154,8 +154,8 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
 
     try {
       final result = myStarted
-          ? await service.cancelReadyTransaction(txId, token: widget.token)
-          : await service.startTransaction(txId, token: widget.token);
+          ? await service.cancelReadyTransaction(txId)
+          : await service.startTransaction(txId);
 
       if (!mounted) return;
       setState(() {
@@ -187,7 +187,7 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
     setState(() => _isActionSubmitting = true);
 
     try {
-      final result = await service.confirmReceived(txId, token: widget.token);
+      final result = await service.confirmReceived(txId);
 
       if (!mounted) return;
       setState(() {
@@ -325,14 +325,24 @@ class _TransactionDetailScreenState extends State<TransactionDetailScreen> {
                       else
                         _buildDeliverySection(),
                       const SizedBox(height: 24),
-                      const Text(
-                        'Receipt confirmations',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: SwapifyColors.text,
+                      if (transaction.status == TransactionStatus.waiting)
+                        const Text(
+                          'The exchange will start once both parties have readied.',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: SwapifyColors.text,
+                          ),
+                        )
+                      else
+                        const Text(
+                          'Receipt confirmations',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: SwapifyColors.text,
+                          ),
                         ),
-                      ),
                       const SizedBox(height: 12),
                       _buildConfirmationCards(),
                     ],
