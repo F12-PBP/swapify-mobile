@@ -22,6 +22,7 @@ class NavigationShell extends StatefulWidget {
 
 class _NavigationShellState extends State<NavigationShell> {
   static const _swapsIndex = 1;
+  static const _chatIndex = 2;
   static const _profileIndex = 3;
   final _catalogKey = GlobalKey<CatalogPageState>();
   int _selectedIndex = 0;
@@ -40,7 +41,7 @@ class _NavigationShellState extends State<NavigationShell> {
       profilePhotoBuilder: () => widget.session.profile?.photoUrl,
     ),
     SwapsPage(api: widget.session.api, onOpenActivity: _openActivity),
-    ChatPage(api: widget.session.api),
+    ChatPage(api: widget.session.api, onDiscover: () => setState(() => _selectedIndex = 0),),
     ProfilePage(session: widget.session, onOpenWardrobe: _openWardrobe),
   ];
 
@@ -77,6 +78,7 @@ class _NavigationShellState extends State<NavigationShell> {
       value:
           _selectedIndex == 0 ||
               _selectedIndex == _swapsIndex ||
+              _selectedIndex == _chatIndex ||
               _selectedIndex == _profileIndex
           ? SystemUiOverlayStyle.light.copyWith(
               statusBarColor: SwapifyColors.primary,
@@ -118,6 +120,7 @@ class _NavigationShellState extends State<NavigationShell> {
                             top:
                                 index != 0 &&
                                 index != _swapsIndex &&
+                                index != _chatIndex &&
                                 index != _profileIndex,
                             child: _pages[index],
                           ),

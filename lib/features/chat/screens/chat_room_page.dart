@@ -4,12 +4,25 @@ import 'package:flutter/material.dart';
 
 import '/core/api/api_client.dart';
 import 'chat_repository.dart';
+import '/core/theme/app_theme.dart';
+import '/features/swaps/data/swap_repository.dart';
+import '/features/swaps/models/swap_request.dart';
+import 'package:flutter/services.dart';
+import 'package:swapify_mobile/features/chat/widgets/chat_time.dart';
+import 'package:swapify_mobile/features/chat/widgets/chat_ui.dart';
+
 
 class ChatRoomPage extends StatefulWidget {
-  const ChatRoomPage({super.key, required this.api, required this.room});
+  const ChatRoomPage({
+    super.key,
+    required this.api,
+    required this.room,
+    this.onBack,
+  });
 
   final ApiClient api;
   final ChatRoom room;
+  final VoidCallback? onBack;
 
   @override
   State<ChatRoomPage> createState() => _ChatRoomPageState();
@@ -17,7 +30,9 @@ class ChatRoomPage extends StatefulWidget {
 
 class _ChatRoomPageState extends State<ChatRoomPage> {
   late final ChatRepository _repository;
+  late final SwapRepository _swapRepository;
   late bool _isActive;
+  SwapRequest? _swapRequest;
 
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _composerController = TextEditingController();
@@ -38,8 +53,10 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   void initState() {
     super.initState();
     _repository = ChatRepository(widget.api);
+    _swapRepository = SwapRepository(widget.api);
     _isActive = widget.room.isActive;
 
+    unawaited(_loadSwapRequest());
     unawaited(_loadInitial());
     _pollTimer = Timer.periodic(
       const Duration(seconds: 5),
@@ -60,6 +77,15 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
       return 'HTTP ${error.status}: ${error.message}';
     }
     return 'Chat error: $error';
+  }
+
+  Future<void> _loadSwapRequest() async {
+    try {
+      final swap = await _swapRepository.fetch(widget.room.swapRequestId);
+      if (mounted) setState(() => _swapRequest = swap);
+    } catch (_) {
+      // Chat still works if the swap summary cannot be loaded.
+    }
   }
 
   Future<void> _loadInitial({bool showSpinner = false}) async {
@@ -256,10 +282,317 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
       }
     });
   }
+    static const _thumbFallback = Icon(
+    Icons.checkroom_rounded,
+    size: 16,
+    color: SwapifyColors.muted,
+  );
+
+  Widget _pieceThumb(String imageUrl) {
+    return Container(
+      width: 36,
+      height: 36,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: SwapifyColors.neutral30,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: SwapifyColors.surface, width: 2),
+      ),
+      child: imageUrl.isEmpty
+          ? _thumbFallback
+          : Image.network(
+              imageUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => _thumbFallback,
+            ),
+    );
+  }
+
+  // ───────────────────────── Header ─────────────────────────
+
+  Widget _header() {
+    final name = widget.room.partnerName;
+    final swap = _swapRequest;
+    final subtitle = swap == null
+        ? (_isActive ? 'Swap conversation' : 'Chat closed')
+        : '${swap.requested.name} ↔ ${swap.offered.name}';
+
+    return ColoredBox(
+      color: SwapifyColors.surface,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 7, 10),
+          child: Row(
+            children: [
+              Semantics(
+                button: true,
+                label: 'Back to messages',
+                child: Material(
+                  color: Colors.transparent,
+                  shape: const CircleBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: widget.onBack ??
+                        () => Navigator.of(context, rootNavigator: true)
+                            .maybePop(),
+                    child: const SizedBox.square(
+                      dimension: 40,
+                      child: Center(
+                        child: ChatIcon(
+                          ChatGlyph.chevronLeft,
+                          size: 24,
+                          color: SwapifyColors.neutral120,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              ChatAvatar(name: name, size: 40, fontSize: 12, lineHeight: 16),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: chatSerif(
+                        size: 16,
+                        height: 24,
+                        color: SwapifyColors.primary,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        height: 12 / 10,
+                        color: SwapifyColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 1),
+              PopupMenuButton<String>(
+                tooltip: 'Chat options',
+                padding: EdgeInsets.zero,
+                color: SwapifyColors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                onSelected: (value) {
+                  if (value == 'refresh') {
+                    unawaited(_loadInitial(showSpinner: true));
+                  }
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(
+                    value: 'refresh',
+                    child: Text('Refresh messages'),
+                  ),
+                ],
+                child: const SizedBox.square(
+                  dimension: 40,
+                  child: Center(
+                    child: ChatIcon(
+                      ChatGlyph.ellipsisVertical,
+                      size: 22,
+                      color: SwapifyColors.neutral120,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ─────────────────────── Swap context ───────────────────────
+
+  Widget _swapContext() {
+    final swap = _swapRequest;
+    final title = swap == null
+        ? 'Swap request'
+        : 'Swap request ${swap.status.label.toLowerCase()}';
+    final description = swap == null
+        ? 'Swap request #${widget.room.swapRequestId}'
+        : '${swap.requested.name} ↔ ${swap.offered.name}';
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      decoration: const BoxDecoration(
+        color: SwapifyColors.surface,
+        border: Border(bottom: BorderSide(color: SwapifyColors.border)),
+      ),
+      child: Material(
+        color: SwapifyColors.warningSoft,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: SwapifyColors.yellow30),
+        ),
+        child: InkWell(
+          onTap: swap == null ? null : () => _showSwapDetails(swap),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 62,
+                  height: 36,
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        left: 0,
+                        child: _pieceThumb(swap?.requested.imageUrl ?? ''),
+                      ),
+                      Positioned(
+                        left: 26,
+                        child: _pieceThumb(swap?.offered.imageUrl ?? ''),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          height: 16 / 12,
+                          fontWeight: FontWeight.w600,
+                          color: SwapifyColors.neutral120,
+                        ),
+                      ),
+                      Text(
+                        description,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          height: 12 / 10,
+                          color: SwapifyColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Text(
+                  'View',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 16 / 12,
+                    fontWeight: FontWeight.w600,
+                    color: SwapifyColors.primary,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                const ChatIcon(
+                  ChatGlyph.chevronRight,
+                  size: 14,
+                  color: SwapifyColors.primary,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showSwapDetails(SwapRequest swap) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+          decoration: const BoxDecoration(
+            color: SwapifyColors.surface,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Swap request ${swap.status.label.toLowerCase()}',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: _pieceThumb(swap.requested.imageUrl),
+                title: Text(swap.requested.name),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: _pieceThumb(swap.offered.imageUrl),
+                title: Text(swap.offered.name),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ───────────────────────── Thread ─────────────────────────
+
+  Widget _thread() =>
+      ColoredBox(color: SwapifyColors.neutral20, child: _messageList());
+
+  Widget _dayChip(String label) => Center(
+    child: Container(
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: SwapifyColors.border,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 10,
+              height: 12 / 10,
+              fontWeight: FontWeight.w600,
+              color: SwapifyColors.neutral90,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _messageList() {
     if (_loadingInitial && _messages.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(color: SwapifyColors.primary),
+      );
     }
 
     if (_messages.isEmpty) {
@@ -269,69 +602,264 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
         children: const [
           SizedBox(
             height: 220,
-            child: Center(child: Text('No messages yet. Say hello!')),
+            child: Center(
+              child: Text(
+                'No messages yet. Say hello!',
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 20 / 14,
+                  color: SwapifyColors.neutral90,
+                ),
+              ),
+            ),
           ),
         ],
       );
     }
 
-    final hasOlderButton = _hasOlder;
-    return ListView.builder(
-      controller: _scrollController,
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
-      itemCount: _messages.length + (hasOlderButton ? 1 : 0),
-      itemBuilder: (context, index) {
-        if (hasOlderButton && index == 0) {
-          return Center(
-            child: TextButton(
-              onPressed: _loadingOlder ? null : () => unawaited(_loadOlder()),
-              child: Text(_loadingOlder ? 'Loading…' : 'Load older messages'),
-            ),
-          );
-        }
+    final items = <Widget>[];
 
-        final messageIndex = index - (hasOlderButton ? 1 : 0);
-        return _messageBubble(_messages[messageIndex]);
+    if (_hasOlder) {
+      items.add(
+        Center(
+          child: TextButton(
+            onPressed: _loadingOlder ? null : () => unawaited(_loadOlder()),
+            style: TextButton.styleFrom(
+              foregroundColor: SwapifyColors.primary,
+              textStyle: const TextStyle(
+                fontSize: 12,
+                height: 16 / 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            child: Text(_loadingOlder ? 'Loading…' : 'Load older messages'),
+          ),
+        ),
+      );
+    }
+
+    DateTime? previous;
+    for (final message in _messages) {
+      final sentAt = message.sentAt.toLocal();
+      if (previous == null || !isSameChatDay(previous, sentAt)) {
+        items.add(_dayChip(chatDayLabel(sentAt)));
+      }
+      items.add(_messageBubble(message));
+      previous = sentAt;
+    }
+
+    // Pesan menempel di bawah thread (Figma: justify-end, gap 10, padding 16).
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minHeight =
+            constraints.maxHeight > 32 ? constraints.maxHeight - 32 : 0.0;
+
+        return SingleChildScrollView(
+          controller: _scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 10),
+                  items[i],
+                ],
+              ],
+            ),
+          ),
+        );
       },
     );
   }
 
   Widget _messageBubble(ChatMessage message) {
-    final colors = Theme.of(context).colorScheme;
-    final alignment = message.isMine
-        ? Alignment.centerRight
-        : Alignment.centerLeft;
-    final background = message.isMine
-        ? colors.primaryContainer
-        : colors.surface;
-
-    final localTime = message.sentAt.toLocal();
-    final time =
-        '${localTime.hour.toString().padLeft(2, '0')}:'
-        '${localTime.minute.toString().padLeft(2, '0')}';
+    final isMine = message.isMine;
+    final clock = chatClock(message.sentAt);
+    final meta = isMine ? '$clock · ${message.isRead ? 'Read' : 'Sent'}' : clock;
 
     return Align(
-      alignment: alignment,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.78,
-        ),
-        child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 5),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(16),
+      alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment:
+            isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 280),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: isMine ? SwapifyColors.primary : SwapifyColors.surface,
+                border: isMine
+                    ? null
+                    : Border.all(color: SwapifyColors.border),
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(18),
+                  topRight: const Radius.circular(18),
+                  bottomLeft: Radius.circular(isMine ? 18 : 4),
+                  bottomRight: Radius.circular(isMine ? 4 : 18),
+                ),
+              ),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: Text(
+                  message.text,
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 20 / 14,
+                    color: isMine
+                        ? SwapifyColors.surface
+                        : SwapifyColors.neutral120,
+                  ),
+                ),
+              ),
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: message.isMine
-                ? CrossAxisAlignment.end
-                : CrossAxisAlignment.start,
+          const SizedBox(height: 4),
+          Text(
+            meta,
+            style: const TextStyle(
+              fontSize: 10,
+              height: 12 / 10,
+              color: SwapifyColors.neutral70,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ───────────────────────── Composer ─────────────────────────
+
+  Widget _composer() {
+    const topBorder = BoxDecoration(
+      color: SwapifyColors.surface,
+      border: Border(top: BorderSide(color: SwapifyColors.border)),
+    );
+
+    if (!_isActive) {
+      return const DecoratedBox(
+        decoration: topBorder,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'This chat is closed because the swap is no longer active.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                height: 16 / 12,
+                color: SwapifyColors.muted,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return DecoratedBox(
+      decoration: topBorder,
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: 12),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(message.text),
-              const SizedBox(height: 4),
-              Text(time, style: Theme.of(context).textTheme.labelSmall),
+              // Tombol lampiran: visual saja (API chat saat ini teks saja).
+              const Padding(
+                padding: EdgeInsets.only(bottom: 2),
+                child: Material(
+                  color: SwapifyColors.neutral30,
+                  shape: CircleBorder(),
+                  child: SizedBox.square(
+                    dimension: 40,
+                    child: Center(
+                      child: ChatIcon(
+                        ChatGlyph.plus,
+                        size: 20,
+                        color: SwapifyColors.neutral120,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: SwapifyColors.neutral30,
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TextField(
+                      controller: _composerController,
+                      minLines: 1,
+                      maxLines: 4,
+                      maxLength: 2000,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => unawaited(_send()),
+                      cursorColor: SwapifyColors.primary,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 20 / 14,
+                        color: SwapifyColors.neutral120,
+                      ),
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        border: InputBorder.none,
+                        counterText: '',
+                        contentPadding: EdgeInsets.symmetric(vertical: 12),
+                        hintText: 'Write your message here',
+                        hintStyle: TextStyle(
+                          fontSize: 14,
+                          height: 20 / 14,
+                          color: SwapifyColors.neutral60,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Semantics(
+                button: true,
+                label: 'Send message',
+                child: Material(
+                  color: SwapifyColors.primary,
+                  shape: const CircleBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: _sending ? null : () => unawaited(_send()),
+                    child: SizedBox.square(
+                      dimension: 44,
+                      child: Center(
+                        child: _sending
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: SwapifyColors.surface,
+                                ),
+                              )
+                            : const ChatIcon(
+                                ChatGlyph.sendHorizontal,
+                                size: 20,
+                                color: SwapifyColors.surface,
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -339,97 +867,37 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
     );
   }
 
-  Widget _composer() {
-    if (!_isActive) {
-      return const SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Text(
-            'This chat is closed because the swap is no longer active.',
-            textAlign: TextAlign.center,
-          ),
-        ),
-      );
-    }
-
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _composerController,
-                minLines: 1,
-                maxLines: 4,
-                maxLength: 2000,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => unawaited(_send()),
-                decoration: const InputDecoration(
-                  hintText: 'Write a message',
-                  border: OutlineInputBorder(),
-                  counterText: '',
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                ),
-              ),
-            ),
-            IconButton(
-              tooltip: 'Send message',
-              onPressed: _sending ? null : () => unawaited(_send()),
-              icon: _sending
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.send),
-            ),
-          ],
-        ),
+  Widget _errorBanner() => Container(
+    width: double.infinity,
+    color: SwapifyColors.dangerSoft,
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    child: Text(
+      _error!,
+      style: const TextStyle(
+        fontSize: 12,
+        height: 16 / 12,
+        color: SwapifyColors.danger,
       ),
-    );
-  }
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: SwapifyColors.surface,
+        body: Column(
           children: [
-            Text(widget.room.partnerName),
-            Text(
-              _isActive ? 'Active swap' : 'Chat closed',
-              style: Theme.of(context).textTheme.labelSmall,
-            ),
+            _header(),
+            _swapContext(),
+            if (_error != null) _errorBanner(),
+            Expanded(child: _thread()),
+            _composer(),
           ],
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Reload messages',
-            onPressed: () => unawaited(_loadInitial(showSpinner: true)),
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (_error != null)
-            Container(
-              width: double.infinity,
-              color: Theme.of(context).colorScheme.errorContainer,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Text(_error!),
-            ),
-          Expanded(child: _messageList()),
-          _composer(),
-        ],
       ),
     );
   }

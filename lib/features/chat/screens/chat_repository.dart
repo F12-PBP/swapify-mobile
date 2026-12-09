@@ -11,6 +11,11 @@ int? _nullableIntValue(Object? value) {
   return int.tryParse(value.toString());
 }
 
+DateTime? _dateValue(Object? value) {
+  if (value == null) return null;
+  return DateTime.tryParse(value.toString())?.toLocal();
+}
+
 Map<String, dynamic> _jsonMap(Object? value) {
   if (value is Map<String, dynamic>) return value;
   if (value is Map) return Map<String, dynamic>.from(value);
@@ -26,6 +31,7 @@ class ChatRoom {
     required this.isActive,
     required this.unreadCount,
     this.lastMessage,
+    this.lastMessageAt,
   });
 
   final int id;
@@ -35,6 +41,7 @@ class ChatRoom {
   final bool isActive;
   final int unreadCount;
   final String? lastMessage;
+  final DateTime? lastMessageAt;
 
   factory ChatRoom.fromJson(Map<String, dynamic> json) {
     final username = (json['partner_username'] ?? '').toString();
@@ -47,6 +54,9 @@ class ChatRoom {
       isActive: json['is_active'] == true,
       unreadCount: _intValue(json['unread_count']),
       lastMessage: json['last_message']?.toString(),
+      lastMessageAt: _dateValue(
+        json['last_message_at'] ?? json['last_message_time'] ?? json['updated_at'],
+      ),
     );
   }
 }
