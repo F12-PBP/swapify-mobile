@@ -633,6 +633,7 @@ class CatalogPageState extends State<CatalogPage> {
     child: Column(
       children: [
         Container(
+          width: double.infinity,
           height: 156,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
@@ -677,6 +678,8 @@ class CatalogPageState extends State<CatalogPage> {
                         children: [
                           Text(
                             'Your next favourite.',
+                            maxLines: 1,
+                            softWrap: false,
                             style: TextStyle(
                               fontFamily: 'Fraunces',
                               fontSize: 20,
@@ -687,6 +690,8 @@ class CatalogPageState extends State<CatalogPage> {
                           ),
                           Text(
                             'Already out there.',
+                            maxLines: 1,
+                            softWrap: false,
                             style: TextStyle(
                               fontFamily: 'Fraunces',
                               fontSize: 20,
@@ -926,6 +931,24 @@ class CatalogPageState extends State<CatalogPage> {
                       label: Text(value.$2),
                       selected: selected == value.$1,
                       showCheckmark: false,
+                      shape: const StadiumBorder(),
+                      backgroundColor: Colors.white,
+                      selectedColor: SwapifyColors.primary,
+                      side: BorderSide(
+                        color: selected == value.$1
+                            ? SwapifyColors.primary
+                            : const Color(0xFFB8A9AA),
+                      ),
+                      labelStyle: TextStyle(
+                        color: selected == value.$1
+                            ? Colors.white
+                            : SwapifyColors.muted,
+                        fontSize: 14,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 5,
+                      ),
                       onSelected: (_) => update(() => change(value.$1)),
                     ),
                 ],
@@ -940,10 +963,24 @@ class CatalogPageState extends State<CatalogPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'A little more your style.',
-                    style: Theme.of(context).textTheme.headlineSmall
-                        ?.copyWith(color: SwapifyColors.primary),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'A little more your style.',
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(color: SwapifyColors.primary),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        tooltip: 'Close',
+                        style: IconButton.styleFrom(
+                          backgroundColor: const Color(0xFFF5F2F2),
+                        ),
+                        icon: const Icon(Icons.close, size: 20),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 6),
                   const Text('Narrow down your next favourite.'),
@@ -1237,7 +1274,7 @@ class _ClothingCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              flex: isPublic ? 55 : 48,
+              flex: isPublic ? 63 : 48,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -1287,7 +1324,7 @@ class _ClothingCard extends StatelessWidget {
               ),
             ),
             Expanded(
-              flex: isPublic ? 45 : 52,
+              flex: isPublic ? 37 : 52,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
                 child: Column(
