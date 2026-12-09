@@ -50,49 +50,49 @@ class SetupCompletePage extends StatelessWidget {
                         ),
                         PageSheet(
                           child: Container(
-                          padding: const EdgeInsets.fromLTRB(20, 28, 20, 40),
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(28),
+                            padding: const EdgeInsets.fromLTRB(20, 28, 20, 40),
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(28),
+                              ),
                             ),
-                          ),
-                          child: Column(
-                            children: [
-                              Text(
-                                'A fresh start looks good on you, $name!',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontFamily: 'Fraunces',
-                                  color: darkRed,
-                                  fontSize: 30,
-                                  height: 1.2,
-                                  fontWeight: FontWeight.bold,
+                            child: Column(
+                              children: [
+                                Text(
+                                  'A fresh start looks good on you, $name!',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontFamily: 'Fraunces',
+                                    color: darkRed,
+                                    fontSize: 30,
+                                    height: 1.2,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 16),
-                              const Text(
-                                'Your profile is ready. Discover pieces near you, or list something you no longer reach for.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: mutedText,
-                                  fontSize: 14,
-                                  height: 20 / 14,
+                                const SizedBox(height: 16),
+                                const Text(
+                                  'Your profile is ready. Discover pieces near you, or list something you no longer reach for.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: mutedText,
+                                    fontSize: 14,
+                                    height: 20 / 14,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 20),
-                              DesignButton(
-                                label: 'Find my next favourite',
-                                onPressed: onContinue,
-                              ),
-                              const SizedBox(height: 12),
-                              DesignButton(
-                                label: 'List my first piece',
-                                onPressed: onList,
-                                outline: true,
-                              ),
-                            ],
-                          ),
+                                const SizedBox(height: 20),
+                                DesignButton(
+                                  label: 'Find my next favourite',
+                                  onPressed: onContinue,
+                                ),
+                                const SizedBox(height: 12),
+                                DesignButton(
+                                  label: 'List my first piece',
+                                  onPressed: onList,
+                                  outline: true,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],

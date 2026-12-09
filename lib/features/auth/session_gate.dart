@@ -34,12 +34,12 @@ class _SessionGateState extends State<SessionGate> {
     final key = child.key;
     return key is ValueKey<String> && _sheetScreens.contains(key.value)
         ? PageMotion.transition(child, animation)
-      : FadeTransition(
-          opacity: animation.drive(
-            CurveTween(curve: const Interval(0, .6, curve: Curves.easeOut)),
-          ),
-          child: child,
-        );
+        : FadeTransition(
+            opacity: animation.drive(
+              CurveTween(curve: const Interval(0, .6, curve: Curves.easeOut)),
+            ),
+            child: child,
+          );
   }
 
   @override

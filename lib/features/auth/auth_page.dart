@@ -98,24 +98,24 @@ class _AuthPageState extends State<AuthPage> {
         switchOutCurve: Curves.linear,
         transitionBuilder: PageMotion.transition,
         child: welcome
-          ? WelcomePage(
-              key: const ValueKey('welcome'),
-              api: widget.session.api,
-              onSignIn: () => setState(() {
-                form = GlobalKey<FormState>();
-                welcome = false;
-                register = false;
-              }),
-              onRegister: () => setState(() {
-                form = GlobalKey<FormState>();
-                welcome = false;
-                register = true;
-              }),
-            )
-          : KeyedSubtree(
-              key: const ValueKey('auth'),
-              child: _buildForm(context),
-            ),
+            ? WelcomePage(
+                key: const ValueKey('welcome'),
+                api: widget.session.api,
+                onSignIn: () => setState(() {
+                  form = GlobalKey<FormState>();
+                  welcome = false;
+                  register = false;
+                }),
+                onRegister: () => setState(() {
+                  form = GlobalKey<FormState>();
+                  welcome = false;
+                  register = true;
+                }),
+              )
+            : KeyedSubtree(
+                key: const ValueKey('auth'),
+                child: _buildForm(context),
+              ),
       ),
     ),
   );
@@ -140,15 +140,15 @@ class _AuthPageState extends State<AuthPage> {
                       children: [
                         PageFade(
                           child: _AuthHero(
-                          register: register,
-                          onBack: busy
-                              ? null
-                              : () => setState(() {
-                                  welcome = true;
-                                  error = null;
-                                }),
-                          onExplore: () =>
-                              _openExplore(context, widget.session.api),
+                            register: register,
+                            onBack: busy
+                                ? null
+                                : () => setState(() {
+                                    welcome = true;
+                                    error = null;
+                                  }),
+                            onExplore: () =>
+                                _openExplore(context, widget.session.api),
                           ),
                         ),
                         Expanded(
@@ -156,178 +156,201 @@ class _AuthPageState extends State<AuthPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                        Container(
-                          padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(28),
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              AnimatedSize(
-                                duration: AppMotion.duration(
-                                  context,
-                                  AppMotion.transition,
-                                ),
-                                curve: AppMotion.curve,
-                                alignment: Alignment.topCenter,
-                                child: register
-                                    ? Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          DesignField(
-                                            label: 'Name',
-                                            hint: 'Enter your name here...',
-                                            controller: name,
-                                            validator: requiredField,
-                                            textCapitalization:
-                                                TextCapitalization.words,
-                                          ),
-                                          const SizedBox(height: 12),
-                                        ],
-                                      )
-                                    : const SizedBox(width: double.infinity),
-                              ),
-                              DesignField(
-                                label: 'Username',
-                                hint: 'Enter your username here...',
-                                controller: username,
-                                validator: requiredField,
-                              ),
-                              const SizedBox(height: 12),
-                              DesignField(
-                                label: 'Password',
-                                hint: 'Enter your password here...',
-                                controller: password,
-                                obscureText: obscure,
-                                validator: requiredField,
-                                suffix: IconButton(
-                                  onPressed: () =>
-                                      setState(() => obscure = !obscure),
-                                  icon: Icon(
-                                    obscure
-                                        ? Icons.visibility_off_outlined
-                                        : Icons.visibility_outlined,
-                                    size: 19,
-                                    color: const Color(0xff988385),
+                                Container(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    20,
+                                    28,
+                                    20,
+                                    24,
                                   ),
-                                ),
-                              ),
-                              AnimatedSize(
-                                duration: AppMotion.duration(
-                                  context,
-                                  AppMotion.transition,
-                                ),
-                                curve: AppMotion.curve,
-                                alignment: Alignment.topCenter,
-                                child: register
-                                    ? Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          const SizedBox(height: 12),
-                                          DesignField(
-                                            label: 'Confirm Password',
-                                            hint: 'Enter your password again here...',
-                                            controller: confirm,
-                                            obscureText: true,
-                                            validator: (v) => v != password.text
-                                                ? 'Passwords do not match.'
-                                                : requiredField(v),
-                                          ),
-                                          const SizedBox(height: 16),
-                                          Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              SizedBox(
-                                                width: 24,
-                                                height: 24,
-                                                child: Checkbox(
-                                                  value: agreement,
-                                                  onChanged: (v) => setState(
-                                                    () =>
-                                                        agreement = v ?? false,
+                                  decoration: const BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.vertical(
+                                      top: Radius.circular(28),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      AnimatedSize(
+                                        duration: AppMotion.duration(
+                                          context,
+                                          AppMotion.transition,
+                                        ),
+                                        curve: AppMotion.curve,
+                                        alignment: Alignment.topCenter,
+                                        child: register
+                                            ? Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: [
+                                                  DesignField(
+                                                    label: 'Name',
+                                                    hint: 'Enter your name here...',
+                                                    controller: name,
+                                                    validator: requiredField,
+                                                    textCapitalization:
+                                                        TextCapitalization
+                                                            .words,
                                                   ),
-                                                  activeColor: darkRed,
-                                                ),
+                                                  const SizedBox(height: 12),
+                                                ],
+                                              )
+                                            : const SizedBox(
+                                                width: double.infinity,
                                               ),
-                                              const SizedBox(width: 10),
-                                              const Expanded(
-                                                child: Text(
-                                                  'I agree to swap honestly, describe items accurately, and respect our community guidelines.',
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    color: mutedText,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
+                                      ),
+                                      DesignField(
+                                        label: 'Username',
+                                        hint: 'Enter your username here...',
+                                        controller: username,
+                                        validator: requiredField,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      DesignField(
+                                        label: 'Password',
+                                        hint: 'Enter your password here...',
+                                        controller: password,
+                                        obscureText: obscure,
+                                        validator: requiredField,
+                                        suffix: IconButton(
+                                          onPressed: () => setState(
+                                            () => obscure = !obscure,
                                           ),
-                                        ],
-                                      )
-                                    : const SizedBox(width: double.infinity),
-                              ),
-                              AnimatedSize(
-                                duration: AppMotion.duration(
-                                  context,
-                                  AppMotion.transition,
-                                ),
-                                curve: AppMotion.curve,
-                                alignment: Alignment.topCenter,
-                                child: error == null
-                                    ? const SizedBox(width: double.infinity)
-                                    : Padding(
-                                        padding: const EdgeInsets.only(top: 12),
-                                        child: Text(
-                                          error!,
-                                          style: TextStyle(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .error,
-                                            fontSize: 13,
+                                          icon: Icon(
+                                            obscure
+                                                ? Icons.visibility_off_outlined
+                                                : Icons.visibility_outlined,
+                                            size: 19,
+                                            color: const Color(0xff988385),
                                           ),
                                         ),
                                       ),
-                              ),
-                              const SizedBox(height: 20),
-                              DesignButton(
-                                label: busy
-                                    ? 'Please wait…'
-                                    : register
-                                    ? 'Create account'
-                                    : 'Sign in',
-                                onPressed: busy ? null : submit,
-                              ),
-                              const SizedBox(height: 20),
-                              Center(
-                                child: TextButton(
-                                  onPressed: busy
-                                      ? null
-                                      : () => setState(() {
-                                          register = !register;
-                                          error = null;
-                                        }),
-                                  child: Text(
-                                    register
-                                        ? 'Already part of the community?  Sign in'
-                                        : 'New to Swapify?  Create an account',
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      color: darkRed,
-                                    ),
+                                      AnimatedSize(
+                                        duration: AppMotion.duration(
+                                          context,
+                                          AppMotion.transition,
+                                        ),
+                                        curve: AppMotion.curve,
+                                        alignment: Alignment.topCenter,
+                                        child: register
+                                            ? Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: [
+                                                  const SizedBox(height: 12),
+                                                  DesignField(
+                                                    label: 'Confirm Password',
+                                                    hint: 'Enter your password again here...',
+                                                    controller: confirm,
+                                                    obscureText: true,
+                                                    validator: (v) =>
+                                                        v != password.text
+                                                        ? 'Passwords do not match.'
+                                                        : requiredField(v),
+                                                  ),
+                                                  const SizedBox(height: 16),
+                                                  Row(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      SizedBox(
+                                                        width: 24,
+                                                        height: 24,
+                                                        child: Checkbox(
+                                                          value: agreement,
+                                                          onChanged: (v) =>
+                                                              setState(
+                                                                () =>
+                                                                    agreement =
+                                                                        v ??
+                                                                        false,
+                                                              ),
+                                                          activeColor: darkRed,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 10),
+                                                      const Expanded(
+                                                        child: Text(
+                                                          'I agree to swap honestly, describe items accurately, and respect our community guidelines.',
+                                                          style: TextStyle(
+                                                            fontSize: 12,
+                                                            color: mutedText,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              )
+                                            : const SizedBox(
+                                                width: double.infinity,
+                                              ),
+                                      ),
+                                      AnimatedSize(
+                                        duration: AppMotion.duration(
+                                          context,
+                                          AppMotion.transition,
+                                        ),
+                                        curve: AppMotion.curve,
+                                        alignment: Alignment.topCenter,
+                                        child: error == null
+                                            ? const SizedBox(
+                                                width: double.infinity,
+                                              )
+                                            : Padding(
+                                                padding: const EdgeInsets.only(
+                                                  top: 12,
+                                                ),
+                                                child: Text(
+                                                  error!,
+                                                  style: TextStyle(
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .error,
+                                                    fontSize: 13,
+                                                  ),
+                                                ),
+                                              ),
+                                      ),
+                                      const SizedBox(height: 20),
+                                      DesignButton(
+                                        label: busy
+                                            ? 'Please wait…'
+                                            : register
+                                            ? 'Create account'
+                                            : 'Sign in',
+                                        onPressed: busy ? null : submit,
+                                      ),
+                                      const SizedBox(height: 20),
+                                      Center(
+                                        child: TextButton(
+                                          onPressed: busy
+                                              ? null
+                                              : () => setState(() {
+                                                  register = !register;
+                                                  error = null;
+                                                }),
+                                          child: Text(
+                                            register
+                                                ? 'Already part of the community?  Sign in'
+                                                : 'New to Swapify?  Create an account',
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              color: darkRed,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                    ],
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 12),
-                            ],
-                          ),
-                        ),
-                        const Expanded(child: ColoredBox(color: Colors.white)),
+                                const Expanded(
+                                  child: ColoredBox(color: Colors.white),
+                                ),
                               ],
                             ),
                           ),
@@ -496,65 +519,67 @@ class WelcomePage extends StatelessWidget {
                     children: [
                       PageFade(
                         child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 8,
-                        ),
-                        child: Row(
-                          children: [
-                            const Expanded(
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        TextSpan(
-                                          text: 'Swapify',
-                                          style: TextStyle(color: Colors.white),
-                                        ),
-                                        TextSpan(
-                                          text: '.',
-                                          style: TextStyle(
-                                            color: Color(0xffefb646),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 8,
+                          ),
+                          child: Row(
+                            children: [
+                              const Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text: 'Swapify',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                            ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                    style: TextStyle(
-                                      fontFamily: 'Fraunces',
-                                      fontSize: 25.6,
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: -1.2,
+                                          TextSpan(
+                                            text: '.',
+                                            style: TextStyle(
+                                              color: Color(0xffefb646),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      style: TextStyle(
+                                        fontFamily: 'Fraunces',
+                                        fontSize: 25.6,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: -1.2,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                            TextButton(
-                              onPressed: () => _openExplore(context, api),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'Explore',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
+                              TextButton(
+                                onPressed: () => _openExplore(context, api),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Explore',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                      ),
                                     ),
-                                  ),
-                                  SizedBox(width: 4),
-                                  Icon(
-                                    Icons.arrow_forward,
-                                    color: Colors.white,
-                                    size: 14,
-                                  ),
-                                ],
+                                    SizedBox(width: 4),
+                                    Icon(
+                                      Icons.arrow_forward,
+                                      color: Colors.white,
+                                      size: 14,
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
                         ),
                       ),
                       Expanded(
@@ -579,63 +604,63 @@ class WelcomePage extends StatelessWidget {
                       ),
                       PageSheet(
                         child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(28),
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(28),
+                            ),
                           ),
-                        ),
-                        child: Column(
-                          children: [
-                            const Text(
-                              'Your next favourite.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'Fraunces',
-                                color: darkRed,
-                                fontSize: 30,
-                                height: 1.2,
-                                fontWeight: FontWeight.bold,
+                          child: Column(
+                            children: [
+                              const Text(
+                                'Your next favourite.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Fraunces',
+                                  color: darkRed,
+                                  fontSize: 30,
+                                  height: 1.2,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            const Text(
-                              'Already out there.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'Fraunces',
-                                color: SwapifyColors.secondary,
-                                fontStyle: FontStyle.italic,
-                                fontSize: 30,
-                                height: 1.2,
-                                fontWeight: FontWeight.bold,
+                              const SizedBox(height: 4),
+                              const Text(
+                                'Already out there.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Fraunces',
+                                  color: SwapifyColors.secondary,
+                                  fontStyle: FontStyle.italic,
+                                  fontSize: 30,
+                                  height: 1.2,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 16),
-                            const Text(
-                              'Swap the pieces you no longer reach for. Find something that feels like you. No price tags attached.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 16,
-                                height: 1.5,
-                                color: mutedText,
+                              const SizedBox(height: 16),
+                              const Text(
+                                'Swap the pieces you no longer reach for. Find something that feels like you. No price tags attached.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  height: 1.5,
+                                  color: mutedText,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 20),
-                            DesignButton(
-                              label: 'Create an account',
-                              onPressed: onRegister,
-                            ),
-                            const SizedBox(height: 12),
-                            DesignButton(
-                              label: 'I already have an account',
-                              onPressed: onSignIn,
-                              outline: true,
-                            ),
-                          ],
-                        ),
+                              const SizedBox(height: 20),
+                              DesignButton(
+                                label: 'Create an account',
+                                onPressed: onRegister,
+                              ),
+                              const SizedBox(height: 12),
+                              DesignButton(
+                                label: 'I already have an account',
+                                onPressed: onSignIn,
+                                outline: true,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],

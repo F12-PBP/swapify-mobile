@@ -73,38 +73,38 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 Expanded(
                   child: PageSheet(
                     child: Container(
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(28),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(28),
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: PageView(
+                        controller: _pages,
+                        physics: const NeverScrollableScrollPhysics(),
+                        children: [
+                          for (var index = 1; index <= 3; index++)
+                            ProfileForm(
+                              session: widget.session,
+                              mode: FormMode.values[index - 1],
+                              onboardingStep: index,
+                              showOnboardingHeader: false,
+                              onBusyChanged: (value) {
+                                if (mounted) setState(() => busy = value);
+                              },
+                              onBack: index > 1
+                                  ? () => changeStep(index - 1)
+                                  : null,
+                              onSaved: () {
+                                if (index < 3 && step == index) {
+                                  changeStep(index + 1);
+                                }
+                              },
+                            ),
+                        ],
                       ),
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: PageView(
-                      controller: _pages,
-                      physics: const NeverScrollableScrollPhysics(),
-                      children: [
-                        for (var index = 1; index <= 3; index++)
-                          ProfileForm(
-                            session: widget.session,
-                            mode: FormMode.values[index - 1],
-                            onboardingStep: index,
-                            showOnboardingHeader: false,
-                            onBusyChanged: (value) {
-                              if (mounted) setState(() => busy = value);
-                            },
-                            onBack: index > 1
-                                ? () => changeStep(index - 1)
-                                : null,
-                            onSaved: () {
-                              if (index < 3 && step == index) {
-                                changeStep(index + 1);
-                              }
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
                   ),
                 ),
               ],
@@ -286,10 +286,7 @@ class _OnboardingHeader extends StatelessWidget {
                           ),
                           layoutBuilder: (current, previous) => Stack(
                             alignment: Alignment.topLeft,
-                            children: [
-                              ...previous,
-                              if (current != null) current,
-                            ],
+                            children: [...previous, ?current],
                           ),
                           transitionBuilder: (child, animation) =>
                               FadeTransition(
@@ -303,31 +300,31 @@ class _OnboardingHeader extends StatelessWidget {
                                 ),
                               ),
                           child: Column(
-                        key: ValueKey(step),
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            title,
-                            style: const TextStyle(
-                              fontFamily: 'Fraunces',
-                              fontSize: 30,
-                              height: 1.2,
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            key: ValueKey(step),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                title,
+                                style: const TextStyle(
+                                  fontFamily: 'Fraunces',
+                                  fontSize: 30,
+                                  height: 1.2,
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                subtitle,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  height: 1.45,
+                                  color: Color(0xfff2c6c9),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            subtitle,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              height: 1.45,
-                              color: Color(0xfff2c6c9),
-                            ),
-                          ),
-                        ],
-                      ),
                         ),
                       ),
                     ),
