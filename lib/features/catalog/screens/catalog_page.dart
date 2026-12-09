@@ -1,18 +1,24 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
 import 'package:swapify_mobile/core/widgets/app_snackbar.dart';
 import 'package:swapify_mobile/features/catalog/screens/clothing_form_page.dart';
+import 'package:swapify_mobile/features/catalog/screens/clothing_success_page.dart';
 
 class CatalogPage extends StatefulWidget {
   const CatalogPage({
     super.key,
     required this.api,
     this.initialPublicView = false,
+    this.locationLabelBuilder,
+    this.onUpdateLocation,
   });
 
   final ApiClient api;
   final bool initialPublicView;
+  final String? Function()? locationLabelBuilder;
+  final VoidCallback? onUpdateLocation;
 
   @override
   State<CatalogPage> createState() => _CatalogPageState();
@@ -23,7 +29,6 @@ class _CatalogPageState extends State<CatalogPage> {
     _WardrobeFilter('all', 'All'),
     _WardrobeFilter('available', 'Available'),
     _WardrobeFilter('reserved', 'Requested'),
-    _WardrobeFilter('swapped', 'Swapped'),
   ];
 
   final _scrollController = ScrollController();
@@ -85,10 +90,9 @@ class _CatalogPageState extends State<CatalogPage> {
     final page = append ? _page + 1 : 1;
     final status = _selectedFilter == 'all' ? null : _selectedFilter;
     try {
-      final response = await widget.api.request(
-        'GET',
-        _path(page: page, status: status),
-      );
+      final response = await widget.api
+          .request('GET', _path(page: page, status: status))
+          .timeout(const Duration(seconds: 15));
       final results = response['results'];
       if (results is! List) {
         throw ApiException(0, 'Respons katalog tidak memiliki daftar pakaian.');
@@ -171,13 +175,48 @@ class _CatalogPageState extends State<CatalogPage> {
   }
 
   Future<void> _addItem() async {
-    final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => ClothingFormPage(api: widget.api)),
-    );
-    if (created == true) {
-      await _loadItems();
-      await _loadStatusCounts();
+    final created = await Navigator.of(context)
+        .push<Object?>(MaterialPageRoute(builder: (_) => _newItemForm()));
+    if (created == 'edit-location') {
+      widget.onUpdateLocation?.call();
     }
+  }
+
+  ClothingFormPage _newItemForm({bool waitingForRouteResult = true}) =>
+      ClothingFormPage(
+        api: widget.api,
+        locationLabel: widget.locationLabelBuilder?.call(),
+        onEditLocation: widget.onUpdateLocation == null
+            ? null
+            : waitingForRouteResult
+            ? () => Navigator.of(context).pop('edit-location')
+            : () {
+                Navigator.of(context).pop();
+                widget.onUpdateLocation?.call();
+              },
+        onItemCreated: _showCreateSuccess,
+      );
+
+  void _showCreateSuccess() {
+    Navigator.of(context).pushReplacement<Object?, Object?>(
+      MaterialPageRoute<Object?>(
+        builder: (_) => ClothingSuccessPage(
+          locationLabel: widget.locationLabelBuilder?.call(),
+          onViewWardrobe: () async {
+            await _loadItems();
+            await _loadStatusCounts();
+            if (mounted) Navigator.of(context).pop();
+          },
+          onListAnother: () {
+            Navigator.of(context).pushReplacement<Object?, Object?>(
+              MaterialPageRoute<Object?>(
+                builder: (_) => _newItemForm(waitingForRouteResult: false),
+              ),
+            );
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _showItem(Map<String, dynamic> item) async {
@@ -190,11 +229,22 @@ class _CatalogPageState extends State<CatalogPage> {
     );
     if (!mounted || action == null) return;
     if (action == 'edit') {
-      final saved = await Navigator.of(context).push<bool>(
+      final saved = await Navigator.of(context).push<Object?>(
         MaterialPageRoute(
-          builder: (_) => ClothingFormPage(api: widget.api, item: item),
+          builder: (_) => ClothingFormPage(
+            api: widget.api,
+            item: item,
+            locationLabel: widget.locationLabelBuilder?.call(),
+            onEditLocation: widget.onUpdateLocation == null
+                ? null
+                : () => Navigator.of(context).pop('edit-location'),
+          ),
         ),
       );
+      if (saved == 'edit-location') {
+        widget.onUpdateLocation?.call();
+        return;
+      }
       if (saved == true) {
         await _loadItems();
         await _loadStatusCounts();
@@ -250,182 +300,226 @@ class _CatalogPageState extends State<CatalogPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      floatingActionButton: _showPublicView
-          ? null
-          : FloatingActionButton(
-              onPressed: _addItem,
-              tooltip: 'Add a clothing item',
-              backgroundColor: SwapifyColors.primary,
-              foregroundColor: Colors.white,
-              child: const Icon(Icons.add, size: 30),
-            ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () async {
-            await _loadItems();
-            if (!_showPublicView) await _loadStatusCounts();
-          },
-          child: CustomScrollView(
-            controller: _scrollController,
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
-                sliver: SliverToBoxAdapter(child: _header(theme)),
-              ),
-              if (!_showPublicView)
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
-                  sliver: SliverToBoxAdapter(child: _summary()),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 390),
+        child: Scaffold(
+          backgroundColor: Colors.white,
+          floatingActionButton: _showPublicView
+              ? null
+              : FloatingActionButton(
+                  onPressed: _addItem,
+                  tooltip: 'Add a clothing item',
+                  backgroundColor: SwapifyColors.primary,
+                  foregroundColor: Colors.white,
+                  child: const Icon(Icons.add, size: 30),
                 ),
-              SliverToBoxAdapter(child: _filterBar()),
-              if (_loading && _items.isEmpty)
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (_error != null && _items.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _errorState(theme),
-                )
-              else if (_items.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _emptyState(theme),
-                )
-              else ...[
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                  sliver: SliverLayoutBuilder(
-                    builder: (context, constraints) {
-                      final width = constraints.crossAxisExtent;
-                      final columns = width >= 1000
-                          ? 4
-                          : width >= 650
-                          ? 3
-                          : 2;
-                      return SliverGrid.builder(
-                        itemCount: _items.length,
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: columns,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 12,
-                          mainAxisExtent: width >= 650 ? 360 : 300,
+          floatingActionButtonLocation:
+              FloatingActionButtonLocation.centerFloat,
+          body: SafeArea(
+            top: false,
+            child: RefreshIndicator(
+              onRefresh: () async {
+                await _loadItems();
+                if (!_showPublicView) await _loadStatusCounts();
+              },
+              child: CustomScrollView(
+                controller: _scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(child: _header(theme)),
+                  SliverToBoxAdapter(child: _filterBar()),
+                  if (_loading && _items.isEmpty)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_error != null && _items.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _errorState(theme),
+                    )
+                  else if (_items.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _emptyState(theme),
+                    )
+                  else ...[
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                      sliver: SliverLayoutBuilder(
+                        builder: (context, constraints) {
+                          final width = constraints.crossAxisExtent;
+                          final columns = width >= 1000
+                              ? 4
+                              : width >= 650
+                              ? 3
+                              : 2;
+                          return SliverGrid.builder(
+                            itemCount: _items.length,
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: columns,
+                                  crossAxisSpacing: 16,
+                                  mainAxisSpacing: 12,
+                                  mainAxisExtent: width < 360 ? 320 : 350,
+                                ),
+                            itemBuilder: (context, index) => _ClothingCard(
+                              item: _items[index],
+                              onTap: () => _showItem(_items[index]),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    if (_error != null)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Could not load more items: $_error',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => _loadItems(append: true),
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
                         ),
-                        itemBuilder: (context, index) => _ClothingCard(
-                          item: _items[index],
-                          onTap: () => _showItem(_items[index]),
+                      )
+                    else if (_loadingMore)
+                      const SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.only(bottom: 100),
+                          child: Center(child: CircularProgressIndicator()),
                         ),
-                      );
-                    },
-                  ),
-                ),
-                if (_error != null)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Could not load more items: $_error',
-                              style: theme.textTheme.bodySmall,
+                      )
+                    else if (_hasMore)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 100),
+                          child: Center(
+                            child: TextButton(
+                              onPressed: () => _loadItems(append: true),
+                              child: const Text('Load more'),
                             ),
                           ),
-                          TextButton(
-                            onPressed: () => _loadItems(append: true),
-                            child: const Text('Retry'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else if (_loadingMore)
-                  const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.only(bottom: 100),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                  )
-                else if (_hasMore)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 100),
-                      child: Center(
-                        child: TextButton(
-                          onPressed: () => _loadItems(append: true),
-                          child: const Text('Load more'),
                         ),
-                      ),
-                    ),
-                  )
-                else
-                  const SliverToBoxAdapter(child: SizedBox(height: 96)),
-              ],
-            ],
+                      )
+                    else
+                      const SliverToBoxAdapter(child: SizedBox(height: 96)),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _header(ThemeData theme) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Expanded(
-        child: Column(
+  Widget _header(ThemeData theme) => Container(
+    padding: EdgeInsets.fromLTRB(20, _statusBarInset + 12, 20, 20),
+    decoration: const BoxDecoration(
+      color: SwapifyColors.primary,
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+    ),
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          right: -71,
+          top: -50,
+          width: 200,
+          height: 200,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              color: Color(0xFF5D1116),
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+        Positioned(
+          right: 1,
+          top: -3,
+          width: 134.4,
+          height: 159.04,
+          child: IgnorePointer(
+            child: Image.asset(
+              'assets/images/onboarding/mascot_shopping_haul.png',
+              fit: BoxFit.contain,
+            ),
+          ),
+        ),
+        Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              _showPublicView ? 'Discover' : 'My Wardrobe',
-              style: theme.textTheme.headlineSmall?.copyWith(fontSize: 25),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'Thoughtfully listed. Ready for their next chapter.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: SwapifyColors.muted,
-                fontSize: 11,
+            Tooltip(
+              message: _showPublicView
+                  ? 'Return to my wardrobe'
+                  : 'Discover pieces',
+              child: Material(
+                color: const Color(0xFF8C343B),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  onTap: _togglePublicView,
+                  customBorder: const CircleBorder(),
+                  child: const SizedBox.square(
+                    dimension: 40,
+                    child: Center(
+                      child: Icon(
+                        Icons.chevron_left,
+                        color: Colors.white,
+                        size: 26,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
+            const SizedBox(height: 20),
+            Text(
+              _showPublicView ? 'Discover' : 'My Wardrobe',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                color: Colors.white,
+                fontSize: 29,
+                height: 1.15,
+              ),
+            ),
+            if (!_showPublicView) ...[const SizedBox(height: 20), _summary()],
           ],
         ),
-      ),
-      TextButton.icon(
-        onPressed: _togglePublicView,
-        icon: Icon(
-          _showPublicView
-              ? Icons.checkroom_outlined
-              : Icons.visibility_outlined,
-          size: 16,
-        ),
-        label: Text(_showPublicView ? 'My wardrobe' : 'Public view'),
-        style: TextButton.styleFrom(
-          foregroundColor: SwapifyColors.primary,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-        ),
-      ),
-    ],
+      ],
+    ),
   );
+
+  double get _statusBarInset => MediaQuery.paddingOf(context).top;
 
   Widget _summary() => Row(
     children: [
       Expanded(
-        child: _StatCard(value: _countLabel(_total), label: 'Listed'),
+        child: _StatCard(
+          value: _countLabel(_total),
+          label: 'Listed',
+          color: const Color(0xFFFBF4E5),
+          valueColor: const Color(0xFF795400),
+        ),
       ),
-      const SizedBox(width: 8),
+      const SizedBox(width: 10),
       Expanded(
         child: _StatCard(
           value: _countLabel(_counts['reserved']),
           label: 'Requested',
-          color: const Color(0xFFF6F3E9),
+          color: const Color(0xFFFAF8F7),
+          valueColor: const Color(0xFF5C5945),
         ),
       ),
-      const SizedBox(width: 8),
+      const SizedBox(width: 10),
       Expanded(
         child: _StatCard(
           value: _countLabel(_counts['swapped']),
@@ -439,49 +533,45 @@ class _CatalogPageState extends State<CatalogPage> {
 
   String _countLabel(int? value) => value?.toString() ?? '—';
 
-  Widget _filterBar() => _showPublicView
-      ? const SizedBox(height: 8)
-      : SizedBox(
-          height: 54,
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
-            scrollDirection: Axis.horizontal,
-            itemCount: _filters.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 6),
-            itemBuilder: (context, index) {
-              final filter = _filters[index];
-              final selected = _selectedFilter == filter.value;
-              final count = _showPublicView
-                  ? null
-                  : filter.value == 'all'
-                  ? _total
-                  : _counts[filter.value];
-              final label = count == null
-                  ? filter.label
-                  : '${filter.label} ($count)';
-              return ChoiceChip(
-                selected: selected,
-                label: Text(label),
-                onSelected: (_) => _selectFilter(filter.value),
-                showCheckmark: false,
-                labelStyle: TextStyle(
-                  color: selected ? Colors.white : SwapifyColors.muted,
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                ),
-                backgroundColor: Colors.white,
-                selectedColor: SwapifyColors.primary,
-                side: BorderSide(
-                  color: selected
-                      ? SwapifyColors.primary
-                      : SwapifyColors.border,
-                ),
-                shape: const StadiumBorder(),
-                visualDensity: VisualDensity.compact,
-              );
-            },
+  Widget _filterBar() => SizedBox(
+    height: 62,
+    child: ListView.separated(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+      scrollDirection: Axis.horizontal,
+      itemCount: _filters.length,
+      separatorBuilder: (_, _) => const SizedBox(width: 8),
+      itemBuilder: (context, index) {
+        final filter = _filters[index];
+        final selected = _selectedFilter == filter.value;
+        final count = _showPublicView
+            ? null
+            : filter.value == 'all'
+            ? _total
+            : _counts[filter.value];
+        final label = count == null ? filter.label : '${filter.label} ($count)';
+        return ChoiceChip(
+          selected: selected,
+          label: Text(label),
+          onSelected: (_) => _selectFilter(filter.value),
+          showCheckmark: false,
+          labelStyle: TextStyle(
+            color: selected ? Colors.white : SwapifyColors.muted,
+            fontSize: 16,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
           ),
+          backgroundColor: Colors.white,
+          selectedColor: SwapifyColors.primary,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+          side: BorderSide(
+            color: selected ? SwapifyColors.primary : SwapifyColors.border,
+          ),
+          shape: const StadiumBorder(),
+          visualDensity: VisualDensity.standard,
         );
+      },
+    ),
+  );
 
   Widget _emptyState(ThemeData theme) => Center(
     child: Padding(
@@ -580,7 +670,8 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+    height: 78,
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
     decoration: BoxDecoration(
       color: color,
       border: Border.all(color: SwapifyColors.border),
@@ -593,15 +684,17 @@ class _StatCard extends StatelessWidget {
           value,
           style: TextStyle(
             fontFamily: 'Fraunces',
-            fontSize: 18,
+            fontSize: 24,
             fontWeight: FontWeight.bold,
             color: valueColor,
           ),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 3),
         Text(
           label,
-          style: const TextStyle(fontSize: 10, color: SwapifyColors.muted),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 14, color: SwapifyColors.muted),
         ),
       ],
     ),
@@ -618,18 +711,19 @@ class _ClothingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final status = item['status']?.toString() ?? 'available';
     final statusColor = switch (status) {
-      'reserved' => SwapifyColors.secondary,
+      'reserved' => const Color(0xFF9A956B),
       'swapped' => const Color(0xFF218253),
       _ => const Color(0xFF218253),
     };
     final condition = _conditionLabel(item['condition']?.toString());
     final imageUrl = item['image_url']?.toString() ?? '';
     return Card(
+      color: status == 'reserved' ? const Color(0xFFFAF8F7) : Colors.white,
       clipBehavior: Clip.antiAlias,
       elevation: 1,
       shadowColor: Colors.black12,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         side: const BorderSide(color: SwapifyColors.border),
       ),
       child: InkWell(
@@ -638,7 +732,7 @@ class _ClothingCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              flex: 11,
+              flex: 48,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -665,18 +759,18 @@ class _ClothingCard extends StatelessWidget {
                     left: 8,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .94),
+                        color: const Color(0xFFFFF7F7),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
+                          horizontal: 12,
+                          vertical: 7,
                         ),
                         child: Text(
                           condition,
                           style: const TextStyle(
-                            fontSize: 9,
+                            fontSize: 14,
                             color: SwapifyColors.primary,
                             fontWeight: FontWeight.w600,
                           ),
@@ -688,17 +782,17 @@ class _ClothingCard extends StatelessWidget {
               ),
             ),
             Expanded(
-              flex: 10,
+              flex: 52,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(9, 7, 9, 6),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
                         Container(
-                          width: 6,
-                          height: 6,
+                          width: 7,
+                          height: 7,
                           decoration: BoxDecoration(
                             color: statusColor,
                             shape: BoxShape.circle,
@@ -711,7 +805,7 @@ class _ClothingCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 9,
+                              fontSize: 13,
                               color: statusColor,
                               fontWeight: FontWeight.w600,
                             ),
@@ -719,46 +813,81 @@ class _ClothingCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Text(
-                      '${_titleCase(item['type']?.toString() ?? 'Other')} · Size ${item['size'] ?? '—'}',
+                      '${_categoryLabel(item['type']?.toString())} · Size ${item['size'] ?? '—'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 9,
+                        fontSize: 13,
                         color: SwapifyColors.muted,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 6),
                     Expanded(
                       child: Text(
                         item['name']?.toString() ?? 'Untitled item',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: 16,
                           fontWeight: FontWeight.w600,
                           height: 1.2,
                         ),
                       ),
                     ),
+                    if (_distanceLabel(item) != null) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on,
+                            size: 16,
+                            color: SwapifyColors.muted,
+                          ),
+                          const SizedBox(width: 3),
+                          Expanded(
+                            child: Text(
+                              _distanceLabel(item)!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: SwapifyColors.muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const Divider(
+                      height: 14,
+                      thickness: 1,
+                      color: Color(0xFFECE6E6),
+                    ),
                     SizedBox(
-                      height: 30,
+                      height: 44,
                       width: double.infinity,
-                      child: OutlinedButton(
+                      child: FilledButton(
                         onPressed: onTap,
-                        style: OutlinedButton.styleFrom(
+                        style: FilledButton.styleFrom(
                           padding: EdgeInsets.zero,
                           minimumSize: Size.zero,
-                          side: const BorderSide(color: SwapifyColors.border),
+                          backgroundColor: status == 'reserved'
+                              ? const Color(0xFFA29D6C)
+                              : const Color(0xFFFCFAFA),
+                          foregroundColor: status == 'reserved'
+                              ? Colors.white
+                              : SwapifyColors.primary,
                           shape: const StadiumBorder(),
-                          foregroundColor: SwapifyColors.primary,
                           textStyle: const TextStyle(
-                            fontSize: 10,
+                            fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        child: const Text('View detail'),
+                        child: Text(
+                          status == 'reserved' ? 'View request' : 'View detail',
+                        ),
                       ),
                     ),
                   ],
@@ -772,15 +901,34 @@ class _ClothingCard extends StatelessWidget {
   }
 }
 
-class _ClothingDetails extends StatelessWidget {
+class _ClothingDetails extends StatefulWidget {
   const _ClothingDetails({required this.item, required this.isMine});
+
   final Map<String, dynamic> item;
   final bool isMine;
 
   @override
+  State<_ClothingDetails> createState() => _ClothingDetailsState();
+}
+
+class _ClothingDetailsState extends State<_ClothingDetails> {
+  final _pageController = PageController();
+  int _activeImageIndex = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final imageUrl = item['image_url']?.toString() ?? '';
-    final methods = (item['exchange_methods'] as List? ?? const [])
+    final imageUrls = (widget.item['image_urls'] as List? ?? const [])
+        .whereType<String>()
+        .toList();
+    final imageUrl = widget.item['image_url']?.toString() ?? '';
+    if (imageUrls.isEmpty && imageUrl.isNotEmpty) imageUrls.add(imageUrl);
+    final methods = (widget.item['exchange_methods'] as List? ?? const [])
         .map((method) => method == 'meetup' ? 'Meet nearby' : 'Send a package')
         .join(' · ');
     return SafeArea(
@@ -793,34 +941,99 @@ class _ClothingDetails extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               child: AspectRatio(
                 aspectRatio: 1.2,
-                child: imageUrl.isEmpty
-                    ? const ColoredBox(
-                        color: Color(0xFFF0EFEC),
-                        child: Icon(Icons.checkroom_outlined, size: 56),
-                      )
-                    : Image.network(
-                        imageUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const ColoredBox(
+                child: PageView.builder(
+                  controller: _pageController,
+                  scrollBehavior: const MaterialScrollBehavior().copyWith(
+                    dragDevices: {
+                      PointerDeviceKind.touch,
+                      PointerDeviceKind.stylus,
+                      PointerDeviceKind.invertedStylus,
+                      PointerDeviceKind.trackpad,
+                      PointerDeviceKind.mouse,
+                    },
+                  ),
+                  itemCount: imageUrls.isEmpty ? 1 : imageUrls.length,
+                  onPageChanged: (index) {
+                    setState(() => _activeImageIndex = index);
+                  },
+                  itemBuilder: (context, index) => imageUrls.isEmpty
+                      ? const ColoredBox(
                           color: Color(0xFFF0EFEC),
                           child: Icon(Icons.checkroom_outlined, size: 56),
+                        )
+                      : Image.network(
+                          imageUrls[index],
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const ColoredBox(
+                            color: Color(0xFFF0EFEC),
+                            child: Icon(Icons.checkroom_outlined, size: 56),
+                          ),
                         ),
-                      ),
+                ),
               ),
             ),
+            if (imageUrls.length > 1) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 64,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: imageUrls.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) => Semantics(
+                    button: true,
+                    selected: index == _activeImageIndex,
+                    label: 'Photo ${index + 1}',
+                    child: InkWell(
+                      onTap: () => _pageController.animateToPage(
+                        index,
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeInOut,
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        width: 64,
+                        height: 64,
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: index == _activeImageIndex
+                                ? SwapifyColors.primary
+                                : Colors.transparent,
+                            width: 2,
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: Image.network(
+                            imageUrls[index],
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const ColoredBox(
+                              color: Color(0xFFF0EFEC),
+                              child: Icon(Icons.broken_image_outlined),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             Text(
-              item['name']?.toString() ?? 'Clothing item',
+              widget.item['name']?.toString() ?? 'Clothing item',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
             Text(
-              '${_titleCase(item['type']?.toString() ?? 'Other')} · Size ${item['size'] ?? '—'} · ${_conditionLabel(item['condition']?.toString())}',
+              '${_titleCase(widget.item['type']?.toString() ?? 'Other')} · Size ${widget.item['size'] ?? '—'} · ${_conditionLabel(widget.item['condition']?.toString())}',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 16),
             Text(
-              item['description']?.toString() ?? '',
+              widget.item['description']?.toString() ?? '',
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             const SizedBox(height: 16),
@@ -833,7 +1046,7 @@ class _ClothingDetails extends StatelessWidget {
               methods.isEmpty ? 'No methods listed' : methods,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
-            if (isMine && item['status'] == 'available') ...[
+            if (widget.isMine && widget.item['status'] == 'available') ...[
               const SizedBox(height: 22),
               Row(
                 children: [
@@ -872,9 +1085,28 @@ String _conditionLabel(String? condition) => switch (condition) {
   'new' => 'New',
   'like_new' => 'Like new',
   'good' => 'Good',
-  'fair' => 'Fair',
+  'fair' => 'Well loved',
   _ => 'Pre-loved',
 };
+
+String _categoryLabel(String? type) => switch (type) {
+  'top' => 'Tops',
+  'bottom' => 'Bottoms',
+  'dress' => 'Dresses',
+  'outerwear' => 'Outerwear',
+  'footwear' => 'Shoes',
+  'bag' => 'Bags',
+  'accessory' => 'Accessories',
+  _ => 'Other',
+};
+
+String? _distanceLabel(Map<String, dynamic> item) {
+  final label = item['distance_label']?.toString();
+  if (label != null && label.trim().isNotEmpty) return label;
+  final distance = item['distance_km'];
+  if (distance is num) return '${distance.toStringAsFixed(1)} km away';
+  return null;
+}
 
 String _titleCase(String value) => value
     .split('_')
