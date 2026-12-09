@@ -31,9 +31,11 @@ void main() {
     );
 
     expect(find.text('390.0'), findsOneWidget);
+    final clip = tester.widget<ClipRRect>(find.byType(ClipRRect).first);
+    expect(clip.borderRadius, BorderRadius.circular(26));
     expect(
       tester.getRect(find.byType(Scaffold)),
-      const Rect.fromLTWH(405, 0, 390, 800),
+      const Rect.fromLTWH(405, 14, 390, 772),
     );
     await tester.tap(find.byKey(const Key('open')));
     await tester.pumpAndSettle();
