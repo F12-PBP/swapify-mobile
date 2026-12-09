@@ -11,6 +11,29 @@ abstract final class SwapifyColors {
   static const border = Color(0xFFEDE8E8);
   static const muted = Color(0xFF786567);
   static const text = Color(0xFF2B2525);
+
+  // Further shades from the Figma palette.
+  static const primarySoft = Color(0xFFF2C6C9);
+  static const primaryDark = Color(0xFF5D1116);
+  static const primaryDeep = Color(0xFF370B0E);
+  static const neutral20 = Color(0xFFFBFAFA);
+  static const neutral30 = Color(0xFFF6F4F4);
+  static const neutral50 = Color(0xFFD8D1D1);
+  static const neutral60 = Color(0xFFB7ABAB);
+  static const neutral70 = Color(0xFF988385);
+  static const neutral90 = Color(0xFF5C4E4F);
+  static const neutral100 = Color(0xFF423838);
+  static const neutral120 = Color(0xFF191717);
+
+  // Status colors: text on its matching soft background.
+  static const pending = Color(0xFF534D31);
+  static const pendingSoft = Color(0xFFEFEEE6);
+  static const success = Color(0xFF227D51);
+  static const successSoft = Color(0xFFF0F7F3);
+  static const warning = Color(0xFFBF7F00);
+  static const warningSoft = Color(0xFFFDF6EA);
+  static const danger = Color(0xFFAD2719);
+  static const dangerSoft = Color(0xFFFEEEED);
 }
 
 abstract final class AppTheme {
