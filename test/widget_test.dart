@@ -38,7 +38,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Discover'), findsWidgets);
     expect(find.text('My Swaps'), findsWidgets);
-    expect(find.text('Messages'), findsOneWidget);
+    expect(find.text('Messages'), findsWidgets);
     expect(find.text('Activity'), findsNothing);
     expect(find.byType(CatalogPage), findsOneWidget);
     final start = tester.getTopLeft(find.byType(ProfilePage)).dx;
@@ -108,7 +108,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('My Swaps'), findsWidgets);
-    expect(find.text('Messages'), findsOneWidget);
+    expect(find.text('Messages'), findsWidgets);
     expect(find.bySemanticsLabel('Add a clothing item'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -24,6 +24,9 @@ abstract final class SwapifyColors {
   static const neutral90 = Color(0xFF5C4E4F);
   static const neutral100 = Color(0xFF423838);
   static const neutral120 = Color(0xFF191717);
+  static const primary20 = Color(0xFFF9E6E6);
+  static const yellow30 = Color(0xFFF4CE87);
+  static const secondary70 = Color(0xFF6E6841);
 
   // Status colors: text on its matching soft background.
   static const pending = Color(0xFF534D31);
