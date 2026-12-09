@@ -418,7 +418,7 @@ flutter test
 | Repositori backend dan website | https://github.com/F12-PBP/swapify |
 | Website Swapify | https://muh-alfi-swapify.pws.cs.ui.ac.id/ |
 | Figma website | https://www.figma.com/design/zbqXXY2vi6KXI1w4Agn4DO/Swapify?node-id=250-510&t=j8oUGtqQzmIFYrRN-1 |
-| Figma mobile | Coming Soon |
+| Figma mobile | https://www.figma.com/design/zbqXXY2vi6KXI1w4Agn4DO/Swapify?node-id=13777-2128&t=1g5s9iTiPi0HqgBv-0 |
 | APK | Coming Soon |
 
 ---
