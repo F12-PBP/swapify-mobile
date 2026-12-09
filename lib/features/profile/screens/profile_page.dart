@@ -12,6 +12,7 @@ import '../../reviews/review.dart';
 import '../../reviews/review_repository.dart';
 import '../../reviews/screens/reviews_page.dart';
 import '../profile.dart';
+import 'public_profile_page.dart';
 import '../profile_forms.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -819,7 +820,17 @@ class _PublicProfileSearchState extends State<PublicProfileSearch> {
         'GET',
         'profiles/${Uri.encodeComponent(username.text.trim())}/',
       );
-      if (mounted) setState(() => profile = Profile.fromJson(result));
+      if (mounted) {
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => PublicProfilePage(
+              api: widget.session.api,
+              username: Profile.fromJson(result).username,
+            ),
+          ),
+        );
+      }
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
     } finally {

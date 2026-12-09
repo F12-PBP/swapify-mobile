@@ -28,15 +28,17 @@ class SwapsPage extends StatefulWidget {
   final VoidCallback? onDiscover;
 
   @override
-  State<SwapsPage> createState() => _SwapsPageState();
+  State<SwapsPage> createState() => SwapsPageState();
 }
 
-class _SwapsPageState extends State<SwapsPage> {
+class SwapsPageState extends State<SwapsPage> {
   late final _controller = SwapsController(SwapRepository(widget.api));
   final _searchText = TextEditingController();
   Timer? _searchDelay;
   bool _searching = false;
   bool _visible = false;
+
+  void showSent() => _controller.setRole(SwapRole.sent);
 
   @override
   void didChangeDependencies() {

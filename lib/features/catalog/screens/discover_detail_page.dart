@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
-import 'package:swapify_mobile/features/profile/profile.dart';
+import 'package:swapify_mobile/features/profile/screens/public_profile_page.dart';
 import 'package:swapify_mobile/features/swaps/widgets/propose_swap_sheet.dart';
 
 class DiscoverDetailPage extends StatefulWidget {
@@ -178,8 +178,10 @@ class _DiscoverDetailPageState extends State<DiscoverDetailPage> {
                     InkWell(
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) =>
-                              _OwnerProfile(api: widget.api, username: owner),
+                          builder: (_) => PublicProfilePage(
+                            api: widget.api,
+                            username: owner,
+                          ),
                         ),
                       ),
                       borderRadius: BorderRadius.circular(16),
@@ -465,52 +467,4 @@ class _RelatedPiece extends StatelessWidget {
       ),
     );
   }
-}
-
-class _OwnerProfile extends StatelessWidget {
-  const _OwnerProfile({required this.api, required this.username});
-  final ApiClient api;
-  final String username;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Swapper profile')),
-    body: FutureBuilder<Map<String, dynamic>>(
-      future: api.request('GET', 'profiles/${Uri.encodeComponent(username)}/'),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) {
-          return Center(
-            child: snapshot.hasError
-                ? const Text('Could not load this profile.')
-                : const CircularProgressIndicator(),
-          );
-        }
-        final profile = Profile.fromJson(snapshot.data!);
-        return ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            CircleAvatar(
-              radius: 40,
-              backgroundImage:
-                  profile.photoUrl != null && profile.photoUrl!.isNotEmpty
-                  ? NetworkImage(profile.photoUrl!)
-                  : null,
-              child: profile.photoUrl == null || profile.photoUrl!.isEmpty
-                  ? Text(username[0].toUpperCase())
-                  : null,
-            ),
-            const SizedBox(height: 16),
-            Center(
-              child: Text(
-                profile.displayName,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-            ),
-            Center(child: Text('@${profile.username}')),
-            const SizedBox(height: 24),
-            Text(profile.bio.isEmpty ? 'No bio yet.' : profile.bio),
-          ],
-        );
-      },
-    ),
-  );
 }

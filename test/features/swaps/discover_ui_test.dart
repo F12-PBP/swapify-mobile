@@ -34,4 +34,35 @@ void main() {
       isTrue,
     );
   });
+
+  testWidgets('search hides the banner and categories until cleared', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final api = FakeSwapApi([]);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: CatalogPage(api: api.client, initialPublicView: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'jacket');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Your next favourite.'), findsNothing);
+    expect(find.byTooltip('Filter finds'), findsNothing);
+    expect(
+      api.requests.any(
+        (request) => request.url.queryParameters['search'] == 'jacket',
+      ),
+      isTrue,
+    );
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Your next favourite.'), findsOneWidget);
+  });
 }

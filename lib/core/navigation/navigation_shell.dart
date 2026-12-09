@@ -25,6 +25,7 @@ class _NavigationShellState extends State<NavigationShell> {
   static const _chatIndex = 2;
   static const _profileIndex = 3;
   final _catalogKey = GlobalKey<CatalogPageState>();
+  final _swapsKey = GlobalKey<SwapsPageState>();
   int _selectedIndex = 0;
 
   late final _pages = <Widget>[
@@ -35,13 +36,17 @@ class _NavigationShellState extends State<NavigationShell> {
       showViewToggle: false,
       locationLabelBuilder: () => widget.session.profile?.city,
       onUpdateLocation: _editLocation,
-      onSwapProposed: () => setState(() => _selectedIndex = _swapsIndex),
+      onSwapProposed: () {
+        _swapsKey.currentState?.showSent();
+        setState(() => _selectedIndex = _swapsIndex);
+      },
       onViewWardrobe: _openWardrobe,
       onOpenProfile: () => setState(() => _selectedIndex = _profileIndex),
       profileNameBuilder: () => widget.session.profile?.displayName,
       profilePhotoBuilder: () => widget.session.profile?.photoUrl,
     ),
     SwapsPage(
+      key: _swapsKey,
       api: widget.session.api,
       onDiscover: () => setState(() => _selectedIndex = 0),
     ),
