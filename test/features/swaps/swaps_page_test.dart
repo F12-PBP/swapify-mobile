@@ -5,14 +5,12 @@ import 'package:swapify_mobile/features/chat/screens/chat_room_page.dart';
 import 'package:swapify_mobile/features/swaps/screens/swaps_page.dart';
 import 'package:swapify_mobile/features/swaps/widgets/swap_bits.dart';
 import 'package:swapify_mobile/features/swaps/widgets/swap_card.dart';
+import 'package:swapify_mobile/features/transactions/screens/transaction_detail.dart';
 
 import 'fake_swap_api.dart';
 
 void main() {
-  var openedActivity = 0;
-
   Future<void> open(WidgetTester tester, FakeSwapApi api) async {
-    openedActivity = 0;
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -143,8 +141,9 @@ void main() {
     expect(find.text('Reject'), findsNothing);
 
     await tester.tap(find.text('View transaction'));
+
     await tester.pumpAndSettle();
-    expect(openedActivity, 1);
+    expect(find.byType(TransactionDetailScreen), findsOneWidget);
     expect(find.text('Swap Detail'), findsNothing);
   });
 
