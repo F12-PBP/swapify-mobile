@@ -53,15 +53,48 @@ class Transaction {
   factory Transaction.fromJson(Map<String, dynamic> json) =>
       _$TransactionFromJson(json);
 
-  @JsonKey(includeToJson: false)
+  static String _stringFromJson(dynamic value) => value?.toString() ?? '';
+
+  static TransactionMethod _methodFromJson(dynamic value) {
+    final normalized = value?.toString().toLowerCase().trim() ?? '';
+    return normalized == 'delivery'
+        ? TransactionMethod.delivery
+        : TransactionMethod.meetup;
+  }
+
+  static String _methodToJson(TransactionMethod method) =>
+      method == TransactionMethod.delivery ? 'Delivery' : 'Meetup';
+
+  static TransactionStatus _statusFromJson(dynamic value) {
+    final normalized =
+        value?.toString().toLowerCase().replaceAll(RegExp(r'[\s_-]+'), '') ??
+        '';
+    return switch (normalized) {
+      'waiting' => TransactionStatus.waiting,
+      'inprogress' => TransactionStatus.inProgress,
+      'completed' => TransactionStatus.completed,
+      'cancelled' || 'canceled' => TransactionStatus.cancelled,
+      'disputed' => TransactionStatus.disputed,
+      _ => TransactionStatus.waiting,
+    };
+  }
+
+  @JsonKey(includeToJson: false, fromJson: _nullableStringFromJson)
   final String? id;
 
+  static String? _nullableStringFromJson(dynamic value) => value?.toString();
+
+  @JsonKey(fromJson: _stringFromJson)
   final String swapRequest;
 
-  @JsonKey(defaultValue: TransactionMethod.meetup)
+  @JsonKey(
+    defaultValue: TransactionMethod.meetup,
+    fromJson: _methodFromJson,
+    toJson: _methodToJson,
+  )
   final TransactionMethod method;
 
-  @JsonKey(defaultValue: TransactionStatus.waiting)
+  @JsonKey(defaultValue: TransactionStatus.waiting, fromJson: _statusFromJson)
   final TransactionStatus status;
 
   // Requester's delivery information

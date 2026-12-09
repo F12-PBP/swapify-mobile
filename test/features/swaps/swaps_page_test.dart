@@ -19,12 +19,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: Scaffold(
-          body: SwapsPage(
-            api: api.client,
-            onOpenActivity: () => openedActivity++,
-          ),
-        ),
+        home: Scaffold(body: SwapsPage(api: api.client)),
       ),
     );
     await tester.pumpAndSettle();

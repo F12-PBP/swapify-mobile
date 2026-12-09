@@ -9,7 +9,6 @@ import '../../features/catalog/screens/catalog_page.dart';
 import '../../features/chat/screens/chat_page.dart';
 import '../../features/profile/screens/profile_page.dart';
 import '../../features/swaps/screens/swaps_page.dart';
-import '../../features/transactions/screens/transactions_page.dart';
 
 class NavigationShell extends StatefulWidget {
   const NavigationShell({super.key, required this.session});
@@ -39,21 +38,10 @@ class _NavigationShellState extends State<NavigationShell> {
       profileNameBuilder: () => widget.session.profile?.displayName,
       profilePhotoBuilder: () => widget.session.profile?.photoUrl,
     ),
-    SwapsPage(api: widget.session.api, onOpenActivity: _openActivity),
+    SwapsPage(api: widget.session.api),
     ChatPage(api: widget.session.api),
     ProfilePage(session: widget.session, onOpenWardrobe: _openWardrobe),
   ];
-
-  void _openActivity() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(title: const Text('Activity')),
-          body: const SafeArea(child: TransactionsPage()),
-        ),
-      ),
-    );
-  }
 
   void _openWardrobe() {
     Navigator.of(context).push(

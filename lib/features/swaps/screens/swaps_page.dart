@@ -16,13 +16,14 @@ import 'package:swapify_mobile/features/swaps/widgets/swap_card.dart';
 import 'package:swapify_mobile/features/swaps/widgets/swap_detail_sheet.dart';
 import 'package:swapify_mobile/features/swaps/widgets/swaps_header.dart';
 
+import 'package:swapify_mobile/features/transactions/screens/transaction_detail.dart';
+import 'package:swapify_mobile/features/transactions/services/transaction_service.dart'
+    hide ApiException;
+
 class SwapsPage extends StatefulWidget {
-  const SwapsPage({super.key, required this.api, required this.onOpenActivity});
+  const SwapsPage({super.key, required this.api});
 
   final ApiClient api;
-
-  /// Switches to the Activity tab, where transactions live.
-  final VoidCallback onOpenActivity;
 
   @override
   State<SwapsPage> createState() => _SwapsPageState();
@@ -94,7 +95,7 @@ class _SwapsPageState extends State<SwapsPage> {
       case SwapDestination.chat:
         await _openChat(result.swap);
       case SwapDestination.transaction:
-        widget.onOpenActivity();
+        await _openTransaction(result.swap);
     }
   }
 
@@ -120,6 +121,47 @@ class _SwapsPageState extends State<SwapsPage> {
       );
     } catch (error) {
       if (!mounted) return;
+      showAppMessage(
+        context,
+        swapErrorMessage(error),
+        kind: AppMessageKind.error,
+      );
+    }
+  }
+
+  Future<void> _openTransaction(SwapRequest swap) async {
+    final transactionId = swap.transactionId;
+    if (transactionId == null) return;
+
+    final service = TransactionService(widget.api);
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      final transaction = await service.getTransaction(transactionId);
+      if (!mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => TransactionDetailScreen(
+            transaction: transaction,
+            swapRequestStatus: swap.status.name,
+            requesterName: swap.requester,
+            ownerName: swap.owner,
+            isRequester: !swap.isReceived,
+            service: service,
+            api: widget.api,
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
       showAppMessage(
         context,
         swapErrorMessage(error),
