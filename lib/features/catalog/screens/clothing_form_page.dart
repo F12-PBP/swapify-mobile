@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
@@ -14,12 +13,14 @@ class ClothingFormPage extends StatefulWidget {
     this.item,
     this.locationLabel,
     this.onEditLocation,
+    this.onItemCreated,
   });
 
   final ApiClient api;
   final Map<String, dynamic>? item;
   final String? locationLabel;
   final VoidCallback? onEditLocation;
+  final VoidCallback? onItemCreated;
 
   @override
   State<ClothingFormPage> createState() => _ClothingFormPageState();
@@ -146,16 +147,22 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
           expectedPhotoCount > 1 &&
           (savedPhotoCount == null ||
               savedPhotoCount < expectedPhotoCount);
-      showAppMessage(
-        context,
-        apiSavedOnlyCover
-            ? 'Item tersimpan, tetapi API aktif hanya menyimpan foto sampul. Perbarui backend agar semua foto tersimpan.'
-            : widget.item == null
-            ? 'Item added to your wardrobe.'
-            : 'Item updated.',
-        kind: apiSavedOnlyCover ? AppMessageKind.info : AppMessageKind.success,
-      );
-      Navigator.of(context).pop(true);
+      if (widget.item != null) {
+        showAppMessage(
+          context,
+          apiSavedOnlyCover
+              ? 'Item tersimpan, tetapi API aktif hanya menyimpan foto sampul. Perbarui backend agar semua foto tersimpan.'
+              : 'Item updated.',
+          kind: apiSavedOnlyCover
+              ? AppMessageKind.info
+              : AppMessageKind.success,
+        );
+        Navigator.of(context).pop(true);
+      } else if (widget.onItemCreated != null) {
+        widget.onItemCreated!.call();
+      } else {
+        Navigator.of(context).pop(true);
+      }
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(
@@ -183,7 +190,10 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 2, 16, 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
                     child: Row(
                       children: [
                         IconButton(
@@ -192,22 +202,29 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                               : () => Navigator.pop(context),
                           style: IconButton.styleFrom(
                             backgroundColor: const Color(0xFFF6F4F4),
-                            minimumSize: const Size(34, 34),
+                            foregroundColor: const Color(0xFF191717),
+                            fixedSize: const Size(40, 40),
+                            padding: EdgeInsets.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            shape: const CircleBorder(),
                           ),
-                          icon: const Icon(Icons.arrow_back, size: 18),
+                          icon: const Icon(Icons.chevron_left, size: 26),
                           tooltip: 'Back',
                         ),
                         Expanded(
                           child: Text(
-                            widget.item == null ? 'Add new item' : 'Edit item',
+                            widget.item == null
+                                ? 'Add new item'
+                                : 'Edit item',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 11,
+                            style: const TextStyle(
+                              fontSize: 16,
                               fontWeight: FontWeight.w600,
+                              color: Color(0xFF191717),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 48),
+                        const SizedBox(width: 40),
                       ],
                     ),
                   ),
@@ -357,6 +374,10 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                             decoration: BoxDecoration(
                               color: const Color(0xFFF7F5F0),
                               borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: const Color(0xFFF4CE87),
+                                width: 1,
+                              ),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -366,16 +387,28 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        '✨ A little guide to being honest',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                      Row(
+                                        children: [
+                                          Image.asset(
+                                            'assets/images/onboarding/honesty_sparkles.png',
+                                            width: 16,
+                                            height: 16,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          const Expanded(
+                                            child: Text(
+                                              'A little guide to being honest',
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                       SizedBox(height: 4),
                                       Text(
-                                        'Like new: barely worn, no visible flaws.\nGood: gently worn, minor signs of use.\nWell loved: visible wear, still plenty of life left.',
+                                        'New: unworn, with no signs of use.\nLike new: barely worn, no visible flaws.\nGood: gently worn, minor signs of use.\nWell loved: visible wear, still plenty of life left.',
                                         style: TextStyle(
                                           fontSize: 9,
                                           height: 1.45,
@@ -386,10 +419,11 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                                 ),
                                 SizedBox(width: 4),
                                 SizedBox(
-                                  width: 46,
-                                  height: 58,
-                                  child: SvgPicture.asset(
-                                    'assets/images/onboarding/mascot.svg',
+                                  width: 68,
+                                  height: 78,
+                                  child: Image.asset(
+                                    'assets/images/onboarding/goodies_mascot.png',
+                                    fit: BoxFit.contain,
                                   ),
                                 ),
                               ],
@@ -734,15 +768,31 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
     );
   }
 
-  Widget _buildLabel(String label) => Text(
-    label,
-    style: const TextStyle(
+  Widget _buildLabel(String label) {
+    const labelStyle = TextStyle(
       fontSize: 10,
       height: 1.2,
       fontWeight: FontWeight.w700,
       color: SwapifyColors.primary,
-    ),
-  );
+    );
+    final requiredMarkerIndex = label.lastIndexOf('*');
+    if (requiredMarkerIndex == -1) {
+      return Text(label, style: labelStyle);
+    }
+
+    return Text.rich(
+      TextSpan(
+        style: labelStyle,
+        children: [
+          TextSpan(text: label.substring(0, requiredMarkerIndex)),
+          const TextSpan(
+            text: '*',
+            style: TextStyle(color: Color(0xFFD22E1D)),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _DashedBorderPainter extends CustomPainter {
