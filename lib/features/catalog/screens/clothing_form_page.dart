@@ -145,8 +145,7 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
       final apiSavedOnlyCover =
           _photos.isNotEmpty &&
           expectedPhotoCount > 1 &&
-          (savedPhotoCount == null ||
-              savedPhotoCount < expectedPhotoCount);
+          (savedPhotoCount == null || savedPhotoCount < expectedPhotoCount);
       if (widget.item != null) {
         showAppMessage(
           context,
@@ -213,9 +212,7 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
                         ),
                         Expanded(
                           child: Text(
-                            widget.item == null
-                                ? 'Add new item'
-                                : 'Edit item',
+                            widget.item == null ? 'Add new item' : 'Edit item',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: 16,
@@ -566,7 +563,8 @@ class _ClothingFormPageState extends State<ClothingFormPage> {
     final existingCount = existingPhotos.length;
     final newPhotoIndex = index - existingCount;
     final hasExistingPhoto = index < existingCount;
-    final hasNewPhoto = newPhotoIndex >= 0 && newPhotoIndex < _photoBytes.length;
+    final hasNewPhoto =
+        newPhotoIndex >= 0 && newPhotoIndex < _photoBytes.length;
     final imageUrl = hasExistingPhoto ? existingPhotos[index] : '';
     final isCover = index == 0;
     final borderColor = isCover

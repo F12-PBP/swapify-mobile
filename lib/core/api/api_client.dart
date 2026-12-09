@@ -172,13 +172,16 @@ class ApiClient {
         if (type.isEmpty || bytes.length > 5 * 1024 * 1024) {
           throw ApiException(0, 'Choose a JPG, PNG, or WebP image up to 5 MB.');
         }
-        multi.files.add(http.MultipartFile.fromBytes(
-          fieldName,
-          bytes,
-          filename: upload.name,
-          contentType: MediaType('image', type),
-        ));
+        multi.files.add(
+          http.MultipartFile.fromBytes(
+            fieldName,
+            bytes,
+            filename: upload.name,
+            contentType: MediaType('image', type),
+          ),
+        );
       }
+
       if (photo != null) await addPhoto(photo, photoFieldName);
       for (final upload in photos ?? const <XFile>[]) {
         await addPhoto(upload, photosFieldName);

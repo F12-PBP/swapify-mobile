@@ -40,9 +40,7 @@ class _NavigationShellState extends State<NavigationShell> {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _selectedIndex == 0
-          ? const SystemUiOverlayStyle(
-              statusBarColor: SwapifyColors.primary,
-            )
+          ? const SystemUiOverlayStyle(statusBarColor: SwapifyColors.primary)
           : SystemUiOverlayStyle.dark,
       child: Scaffold(
         body: SafeArea(
