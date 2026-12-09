@@ -4,6 +4,7 @@ import 'package:swapify_mobile/core/api/api_client.dart';
 import 'package:swapify_mobile/core/theme/app_theme.dart';
 import 'package:swapify_mobile/core/widgets/app_snackbar.dart';
 import 'package:swapify_mobile/features/catalog/screens/clothing_form_page.dart';
+import 'package:swapify_mobile/features/catalog/screens/discover_detail_page.dart';
 import 'package:swapify_mobile/features/catalog/screens/clothing_success_page.dart';
 import 'package:swapify_mobile/features/swaps/widgets/propose_swap_sheet.dart';
 
@@ -39,6 +40,12 @@ class CatalogPageState extends State<CatalogPage> {
   ];
 
   final _scrollController = ScrollController();
+  final _searchController = TextEditingController();
+  String _category = '';
+  String _size = '';
+  String _condition = '';
+  String _distance = '';
+  String _sort = 'recommended';
   final _counts = <String, int>{};
   List<Map<String, dynamic>> _items = [];
   String _selectedFilter = 'all';
@@ -65,6 +72,7 @@ class CatalogPageState extends State<CatalogPage> {
     _scrollController
       ..removeListener(_loadMoreWhenNearEnd)
       ..dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -72,7 +80,19 @@ class CatalogPageState extends State<CatalogPage> {
 
   String _path({int page = 1, String? status}) {
     final query = <String, String>{'page': '$page'};
-    if (status != null && status != 'all') query['status'] = status;
+    if (!_showPublicView && status != null && status != 'all') {
+      query['status'] = status;
+    }
+    if (_showPublicView) {
+      if (_searchController.text.trim().isNotEmpty) {
+        query['search'] = _searchController.text.trim();
+      }
+      if (_category.isNotEmpty) query['type'] = _category;
+      if (_size.isNotEmpty) query['size'] = _size;
+      if (_condition.isNotEmpty) query['condition'] = _condition;
+      if (_distance.isNotEmpty) query['distance'] = _distance;
+      query['sort'] = _sort;
+    }
     return '$_endpoint?${Uri(queryParameters: query).query}';
   }
 
@@ -232,6 +252,14 @@ class CatalogPageState extends State<CatalogPage> {
   }
 
   Future<void> _showItem(Map<String, dynamic> item) async {
+    if (_showPublicView) {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => DiscoverDetailPage(api: widget.api, item: item),
+        ),
+      );
+      return;
+    }
     final action = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -342,7 +370,10 @@ class CatalogPageState extends State<CatalogPage> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
                   SliverToBoxAdapter(child: _header(theme)),
-                  SliverToBoxAdapter(child: _filterBar()),
+                  if (_showPublicView)
+                    SliverToBoxAdapter(child: _discoverFilters())
+                  else
+                    SliverToBoxAdapter(child: _filterBar()),
                   if (_loading && _items.isEmpty)
                     const SliverFillRemaining(
                       hasScrollBody: false,
@@ -380,6 +411,7 @@ class CatalogPageState extends State<CatalogPage> {
                                 ),
                             itemBuilder: (context, index) => _ClothingCard(
                               item: _items[index],
+                              isPublic: _showPublicView,
                               onTap: () => _showItem(_items[index]),
                             ),
                           );
@@ -437,85 +469,363 @@ class CatalogPageState extends State<CatalogPage> {
     );
   }
 
-  Widget _header(ThemeData theme) => Container(
-    padding: EdgeInsets.fromLTRB(20, _statusBarInset + 12, 20, 20),
-    decoration: const BoxDecoration(
-      color: SwapifyColors.primary,
-      borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-    ),
-    child: Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          right: -71,
-          top: -50,
-          width: 200,
-          height: 200,
-          child: const DecoratedBox(
-            decoration: BoxDecoration(
-              color: Color(0xFF5D1116),
-              shape: BoxShape.circle,
+  Widget _header(ThemeData theme) {
+    if (_showPublicView) return _discoverHeader();
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, _statusBarInset + 12, 20, 20),
+      decoration: const BoxDecoration(
+        color: SwapifyColors.primary,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            right: -71,
+            top: -50,
+            width: 200,
+            height: 200,
+            child: const DecoratedBox(
+              decoration: BoxDecoration(
+                color: Color(0xFF5D1116),
+                shape: BoxShape.circle,
+              ),
             ),
           ),
-        ),
-        Positioned(
-          right: 1,
-          top: -3,
-          width: 134.4,
-          height: 159.04,
-          child: IgnorePointer(
-            child: Image.asset(
-              'assets/images/onboarding/mascot_shopping_haul.png',
-              fit: BoxFit.contain,
+          Positioned(
+            right: 1,
+            top: -3,
+            width: 134.4,
+            height: 159.04,
+            child: IgnorePointer(
+              child: Image.asset(
+                'assets/images/onboarding/mascot_shopping_haul.png',
+                fit: BoxFit.contain,
+              ),
             ),
           ),
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (widget.showViewToggle || widget.onBack != null)
-              Tooltip(
-                message: widget.onBack != null
-                    ? 'Back to profile'
-                    : _showPublicView
-                    ? 'Return to my wardrobe'
-                    : 'Discover pieces',
-                child: Material(
-                  color: const Color(0xFF8C343B),
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    onTap: widget.onBack ?? _togglePublicView,
-                    customBorder: const CircleBorder(),
-                    child: const SizedBox.square(
-                      dimension: 40,
-                      child: Center(
-                        child: Icon(
-                          Icons.chevron_left,
-                          color: Colors.white,
-                          size: 26,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (widget.showViewToggle || widget.onBack != null)
+                Tooltip(
+                  message: widget.onBack != null
+                      ? 'Back to profile'
+                      : _showPublicView
+                      ? 'Return to my wardrobe'
+                      : 'Discover pieces',
+                  child: Material(
+                    color: const Color(0xFF8C343B),
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      onTap: widget.onBack ?? _togglePublicView,
+                      customBorder: const CircleBorder(),
+                      child: const SizedBox.square(
+                        dimension: 40,
+                        child: Center(
+                          child: Icon(
+                            Icons.chevron_left,
+                            color: Colors.white,
+                            size: 26,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
+              const SizedBox(height: 20),
+              Text(
+                _showPublicView ? 'Discover' : 'My Wardrobe',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: Colors.white,
+                  fontSize: 29,
+                  height: 1.15,
+                ),
               ),
-            const SizedBox(height: 20),
-            Text(
-              _showPublicView ? 'Discover' : 'My Wardrobe',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                color: Colors.white,
-                fontSize: 29,
-                height: 1.15,
+              if (!_showPublicView) ...[const SizedBox(height: 20), _summary()],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  double get _statusBarInset => MediaQuery.paddingOf(context).top;
+
+  Widget _discoverHeader() => Container(
+    padding: EdgeInsets.fromLTRB(20, _statusBarInset + 14, 20, 20),
+    decoration: const BoxDecoration(
+      color: SwapifyColors.primary,
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.location_on_outlined, color: Colors.white),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                widget.locationLabelBuilder?.call() ?? 'Discover near you',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-            if (!_showPublicView) ...[const SizedBox(height: 20), _summary()],
+            if (widget.onUpdateLocation != null)
+              IconButton(
+                onPressed: widget.onUpdateLocation,
+                icon: const Icon(
+                  Icons.keyboard_arrow_down,
+                  color: Colors.white,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _searchController,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => _loadItems(),
+                decoration: InputDecoration(
+                  hintText: 'Find your next favourite...',
+                  prefixIcon: const Icon(Icons.search),
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(30),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Material(
+              color: const Color(0xFFF5C45E),
+              shape: const CircleBorder(),
+              child: IconButton(
+                onPressed: _showDiscoverFilters,
+                icon: const Icon(Icons.tune),
+                tooltip: 'Filter finds',
+              ),
+            ),
           ],
         ),
       ],
     ),
   );
 
-  double get _statusBarInset => MediaQuery.paddingOf(context).top;
+  Widget _discoverFilters() {
+    const categories = <(String, String, IconData)>[
+      ('', 'All', Icons.grid_view),
+      ('top', 'Tops', Icons.checkroom),
+      ('outerwear', 'Outerwear', Icons.dry_cleaning_outlined),
+      ('bottom', 'Bottoms', Icons.checkroom_outlined),
+      ('dress', 'Dresses', Icons.woman_outlined),
+      ('footwear', 'Shoes', Icons.directions_walk),
+      ('bag', 'Bags', Icons.shopping_bag_outlined),
+      ('accessory', 'Accessories', Icons.watch_outlined),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
+          child: Text(
+            'Good finds. Great new beginnings.',
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(color: SwapifyColors.primary),
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 20),
+          child: Text('Someone else’s once-loved. Your soon-to-be favourite.'),
+        ),
+        SizedBox(
+          height: 106,
+          child: ListView.separated(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+            scrollDirection: Axis.horizontal,
+            itemCount: categories.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, i) {
+              final category = categories[i];
+              final selected = _category == category.$1;
+              return InkWell(
+                onTap: () {
+                  setState(() => _category = category.$1);
+                  _loadItems();
+                },
+                child: SizedBox(
+                  width: 64,
+                  child: Column(
+                    children: [
+                      CircleAvatar(
+                        radius: 24,
+                        backgroundColor: selected
+                            ? SwapifyColors.primary
+                            : const Color(0xFFFAF1F1),
+                        child: Icon(
+                          category.$3,
+                          color: selected
+                              ? Colors.white
+                              : SwapifyColors.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        category.$2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '$_total lovely finds',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              DropdownButton<String>(
+                value: _sort,
+                underline: const SizedBox.shrink(),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'recommended',
+                    child: Text('Recommended'),
+                  ),
+                  DropdownMenuItem(value: 'newest', child: Text('Newest')),
+                ],
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() => _sort = value);
+                  _loadItems();
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _showDiscoverFilters() async {
+    var size = _size;
+    var condition = _condition;
+    var distance = _distance;
+    final applied = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) {
+          Widget choices(
+            String title,
+            String selected,
+            List<(String, String)> values,
+            ValueChanged<String> change,
+          ) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final value in values)
+                    ChoiceChip(
+                      label: Text(value.$2),
+                      selected: selected == value.$1,
+                      showCheckmark: false,
+                      onSelected: (_) => update(() => change(value.$1)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
+          );
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'A little more your style.',
+                    style: Theme.of(context).textTheme.headlineSmall
+                        ?.copyWith(color: SwapifyColors.primary),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text('Narrow down your next favourite.'),
+                  const SizedBox(height: 24),
+                  choices('Size', size, [
+                    ('', 'All sizes'),
+                    ('XS', 'XS'),
+                    ('S', 'S'),
+                    ('M', 'M'),
+                    ('L', 'L'),
+                    ('XL', 'XL'),
+                    ('XXL', 'XXL'),
+                  ], (v) => size = v),
+                  choices('Condition', condition, [
+                    ('', 'All conditions'),
+                    ('new', 'New'),
+                    ('like_new', 'Like new'),
+                    ('good', 'Good'),
+                    ('fair', 'Well loved'),
+                  ], (v) => condition = v),
+                  choices('Distance', distance, [
+                    ('', 'Any distance'),
+                    ('5', '< 5 km'),
+                    ('10', '< 10 km'),
+                    ('25', '< 25 km'),
+                    ('50', '< 50 km'),
+                  ], (v) => distance = v),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Show matching finds'),
+                  ),
+                  TextButton(
+                    onPressed: () => update(() {
+                      size = '';
+                      condition = '';
+                      distance = '';
+                    }),
+                    child: const Text('Reset filters'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (applied == true && mounted) {
+      setState(() {
+        _size = size;
+        _condition = condition;
+        _distance = distance;
+      });
+      await _loadItems();
+    }
+  }
 
   Widget _summary() => Row(
     children: [
@@ -719,10 +1029,15 @@ class _StatCard extends StatelessWidget {
 }
 
 class _ClothingCard extends StatelessWidget {
-  const _ClothingCard({required this.item, required this.onTap});
+  const _ClothingCard({
+    required this.item,
+    required this.onTap,
+    required this.isPublic,
+  });
 
   final Map<String, dynamic> item;
   final VoidCallback onTap;
+  final bool isPublic;
 
   @override
   Widget build(BuildContext context) {
@@ -805,31 +1120,32 @@ class _ClothingCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: statusColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Expanded(
-                          child: Text(
-                            _statusLabel(status),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
+                    if (!isPublic)
+                      Row(
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
                               color: statusColor,
-                              fontWeight: FontWeight.w600,
+                              shape: BoxShape.circle,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              _statusLabel(status),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: statusColor,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     const SizedBox(height: 4),
                     Text(
                       '${_categoryLabel(item['type']?.toString())} · Size ${item['size'] ?? '—'}',
@@ -877,36 +1193,55 @@ class _ClothingCard extends StatelessWidget {
                         ],
                       ),
                     ],
-                    const Divider(
-                      height: 14,
-                      thickness: 1,
-                      color: Color(0xFFECE6E6),
-                    ),
-                    SizedBox(
-                      height: 44,
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: onTap,
-                        style: FilledButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          minimumSize: Size.zero,
-                          backgroundColor: status == 'reserved'
-                              ? const Color(0xFFA29D6C)
-                              : const Color(0xFFFCFAFA),
-                          foregroundColor: status == 'reserved'
-                              ? Colors.white
-                              : SwapifyColors.primary,
-                          shape: const StadiumBorder(),
-                          textStyle: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        child: Text(
-                          status == 'reserved' ? 'View request' : 'View detail',
+                    if (isPublic) ...[
+                      const Divider(
+                        height: 14,
+                        thickness: 1,
+                        color: Color(0xFFECE6E6),
+                      ),
+                      Text(
+                        item['owner']?.toString() ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: SwapifyColors.muted,
                         ),
                       ),
-                    ),
+                    ] else ...[
+                      const Divider(
+                        height: 14,
+                        thickness: 1,
+                        color: Color(0xFFECE6E6),
+                      ),
+                      SizedBox(
+                        height: 44,
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: onTap,
+                          style: FilledButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: Size.zero,
+                            backgroundColor: status == 'reserved'
+                                ? const Color(0xFFA29D6C)
+                                : const Color(0xFFFCFAFA),
+                            foregroundColor: status == 'reserved'
+                                ? Colors.white
+                                : SwapifyColors.primary,
+                            shape: const StadiumBorder(),
+                            textStyle: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          child: Text(
+                            status == 'reserved'
+                                ? 'View request'
+                                : 'View detail',
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
