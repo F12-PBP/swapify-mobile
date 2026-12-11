@@ -456,8 +456,8 @@ artifact is for development and is not the distributable release.
 
 The separate `Android release` workflow runs when a tag such as `v1.0.1` is
 pushed. It runs the checks, builds and verifies a signed universal APK, and
-creates a **draft** GitHub Release with the APK and its SHA-256 checksum. Review
-the draft before publishing it. The tag must match the version name in
+publishes a GitHub Release with the APK and its SHA-256 checksum once both assets
+have been uploaded. The tag must match the version name in
 `pubspec.yaml`: for `version: 1.0.1+2`, use `v1.0.1`. Increase the build number
 (the part after `+`) for every new Android release. Do not reuse a tag or a
 published version.
@@ -521,9 +521,9 @@ fails the release build; it never falls back to the debug key.
    git push origin v1.0.1
    ```
 
-3. Open **Actions → Android release**, inspect the checks and signed build, then
-   open the resulting draft in **Releases**. Download and install the APK on an
-   Android device, test the backend connection, and publish the draft when ready.
+3. Open **Actions → Android release** and inspect the checks and signed build.
+   Once the workflow succeeds, the release and its APK are public in **Releases**.
+   Download and install the APK on an Android device and test the backend connection.
    A previously installed debug-signed build cannot be updated by an APK signed
    with a different key; uninstall it first if Android reports a signature
    mismatch, taking care to preserve any local app data.
@@ -531,7 +531,7 @@ fails the release build; it never falls back to the debug key.
 If the workflow fails, inspect its logs. If a draft for the tag already exists,
 the workflow deliberately refuses to replace it: review that draft and remove it
 manually only if you want to retry creating it. The workflow does not deploy the
-backend, publish the draft, or build iOS artifacts. The Android `applicationId`
+backend or build iOS artifacts. The Android `applicationId`
 is currently `com.example.swapify_mobile`; agree on a permanent ID with the team
 before a public launch, because changing it later creates a separate Android app.
 
