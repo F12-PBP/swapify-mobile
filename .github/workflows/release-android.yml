@@ -1,0 +1,118 @@
+name: Android release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: Analyze and test
+    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/flutter_package.yml@v2
+    with:
+      flutter_version: '3.47.8'
+      min_coverage: 0
+      timeout_minutes: 25
+
+  release:
+    name: Build signed APK and create draft
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - name: Check out tagged commit
+        uses: actions/checkout@v4
+
+      - name: Validate tag and app version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo 'Release tags must use vMAJOR.MINOR.PATCH (for example v1.0.1).' >&2
+            exit 1
+          fi
+          app_version=$(sed -nE 's/^version:[[:space:]]*([^[:space:]]+).*$/\1/p' pubspec.yaml)
+          if [[ ! "$app_version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([1-9][0-9]*)$ ]] || [[ "v${BASH_REMATCH[1]}" != "$RELEASE_TAG" ]]; then
+            echo "Tag $RELEASE_TAG must match pubspec.yaml version MAJOR.MINOR.PATCH+BUILD." >&2
+            exit 1
+          fi
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.8'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build and verify signed APK
+        env:
+          ENCODED_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${ENCODED_KEYSTORE:-}" ]]; then
+            echo 'Missing required GitHub Actions secret: ANDROID_KEYSTORE_BASE64' >&2
+            exit 1
+          fi
+          for name in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "Missing required GitHub Actions secret: $name" >&2
+              exit 1
+            fi
+          done
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/swapify-release.jks"
+          trap 'rm -f "$ANDROID_KEYSTORE_PATH"' EXIT
+          printf '%s' "$ENCODED_KEYSTORE" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          [[ -s "$ANDROID_KEYSTORE_PATH" ]] || { echo 'Decoded keystore is empty.' >&2; exit 1; }
+          if [[ -n "${API_BASE_URL//[[:space:]]/}" ]]; then
+            flutter build apk --release --dart-define="API_BASE_URL=$API_BASE_URL"
+          else
+            echo 'API_BASE_URL is not set; using the app default.'
+            flutter build apk --release
+          fi
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          test -s "$apk"
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          [[ -n "$apksigner" ]] || { echo 'Android apksigner not found.' >&2; exit 1; }
+          "$apksigner" verify --verbose --print-certs "$apk"
+          mkdir -p release-assets
+          cp "$apk" "release-assets/swapify-${RELEASE_TAG}.apk"
+          (cd release-assets && sha256sum "swapify-${RELEASE_TAG}.apk" > "swapify-${RELEASE_TAG}.apk.sha256")
+
+      - name: Create draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "A release already exists for $RELEASE_TAG. Review it before retrying." >&2
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" --verify-tag --draft --title "Swapify $RELEASE_TAG" --generate-notes \
+            "release-assets/swapify-${RELEASE_TAG}.apk" "release-assets/swapify-${RELEASE_TAG}.apk.sha256"

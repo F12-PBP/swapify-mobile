@@ -24,7 +24,7 @@ jobs:
       timeout_minutes: 25
 
   build_apk:
-    name: Build Android APK
+    name: Build Android debug APK
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -53,16 +53,16 @@ jobs:
           API_BASE_URL: ${{ vars.API_BASE_URL }}
         run: |
           if [[ -n "${API_BASE_URL//[[:space:]]/}" ]]; then
-            flutter build apk --release --dart-define="API_BASE_URL=$API_BASE_URL"
+            flutter build apk --debug --dart-define="API_BASE_URL=$API_BASE_URL"
           else
             echo "API_BASE_URL is not set; using the app's default backend."
-            flutter build apk --release
+            flutter build apk --debug
           fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: app-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 14
