@@ -440,28 +440,93 @@ To test without touching deployed data, run the backend locally with `DEBUG=True
 
 Do not use `flutter run -d chrome` directly for this setup: its separate development origin does not provide the API proxy. The browser build uses its own origin for `/api/v1/`; a hosted web deployment must provide an equivalent same-origin API reverse proxy. `API_BASE_URL` applies to native builds, while the local Chrome proxy uses the deployed backend configured in `tool/serve_chrome.py`.
 
-## Continuous Integration and APK builds
+## Continuous Integration and Android releases
 
-GitHub Actions runs on pushes and pull requests targeting `setup`, `develop`, or
-`main`. The `Analyze and test` job uses the reusable workflow from Tutorial 10
-to check formatting, run Flutter analysis, and run tests with coverage. After it
-passes, `Build Android APK` builds a release-mode APK and uploads the
-`app-release-apk` artifact. Artifacts are kept for 14 days.
+`Mobile CI` runs on pushes and pull requests for `setup`, `develop`, and `main`.
+It checks formatting, analyzes and tests the app, then builds an **unsigned-for-release**
+debug APK as the `app-debug-apk` Actions artifact (retained for 14 days). This
+artifact is for development and is not the distributable release.
 
-Both jobs use Flutter 3.47.8. The APK build uses the default backend defined in
-`ApiClient` unless the optional GitHub Actions repository variable
-`API_BASE_URL` is set. Set it to the HTTPS backend origin without a trailing
-slash in **Settings → Secrets and variables → Actions → Variables**. This is a
-public URL, not a secret. Leave it unset to use the app default.
+The separate `Android release` workflow runs when a tag such as `v1.0.1` is
+pushed. It runs the checks, builds and verifies a signed universal APK, and
+creates a **draft** GitHub Release with the APK and its SHA-256 checksum. Review
+the draft before publishing it. The tag must match the version name in
+`pubspec.yaml`: for `version: 1.0.1+2`, use `v1.0.1`. Increase the build number
+(the part after `+`) for every new Android release. Do not reuse a tag or a
+published version.
 
-The APK is signed with the Android debug key by the current Gradle configuration
-and is intended for internal testing, not production distribution. The workflow
-does not publish a GitHub Release, deploy the backend, or build an iOS app.
+### One-time Android signing setup
 
-To inspect a run, open the **Actions** tab, select **Mobile CI**, then open the
-run and download **app-release-apk** from its artifacts. `workflow_dispatch`
-becomes available from the Actions UI once this workflow is on the default
-branch.
+1. Create a release keystore in a secure location outside the repository, using
+   a JDK with `keytool` installed. You will be prompted for passwords and owner
+   information. If you already have the release key, use that key instead.
+
+   ```sh
+   keytool -genkeypair -v -keystore ~/swapify-release.jks \
+     -alias swapify -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+2. Store a protected backup of the keystore and passwords. Android updates must
+   be signed with the same key as the installed release. Never commit the
+   keystore, its passwords, or `android/key.properties` to the repository.
+3. In GitHub, open **Settings → Secrets and variables → Actions → Secrets** and
+   add these repository secrets:
+
+   | Secret | Value |
+   | --- | --- |
+   | `ANDROID_KEYSTORE_BASE64` | Base64-encoded contents of the keystore file |
+   | `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+   | `ANDROID_KEY_ALIAS` | Key alias, e.g. `swapify` |
+   | `ANDROID_KEY_PASSWORD` | Key password |
+
+   On macOS, `base64 -i ~/swapify-release.jks | pbcopy` copies the encoded key
+   to the clipboard for pasting into the secret field. Clear the clipboard when
+   finished. Do not post the encoded value in an issue or chat.
+4. Optionally set the repository Actions **variable** `API_BASE_URL` to the
+   HTTPS backend origin, without a trailing slash. If unset, the app's default
+   backend is used. This URL is embedded in the APK and is not a secret.
+5. Ensure GitHub Actions are enabled and the workflow has permission to create
+   releases. The release job requests `contents: write` for its `GITHUB_TOKEN`;
+   repository or organization policies must allow that permission.
+
+For a local signed build, create ignored `android/key.properties`:
+
+```properties
+storeFile=/absolute/path/to/swapify-release.jks
+storePassword=<keystore password>
+keyAlias=swapify
+keyPassword=<key password>
+```
+
+Then run `flutter build apk --release`. Release signing can alternatively be
+provided through `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Missing signing configuration
+fails the release build; it never falls back to the debug key.
+
+### Creating a release
+
+1. Merge and push the tested release commit, including the new version in
+   `pubspec.yaml`, to `main`.
+2. From that commit, create and push the matching tag:
+
+   ```sh
+   git tag v1.0.1
+   git push origin v1.0.1
+   ```
+
+3. Open **Actions → Android release**, inspect the checks and signed build, then
+   open the resulting draft in **Releases**. Download and install the APK on an
+   Android device, test the backend connection, and publish the draft when ready.
+   A previously installed debug-signed build cannot be updated by an APK signed
+   with a different key; uninstall it first if Android reports a signature
+   mismatch, taking care to preserve any local app data.
+
+If the workflow fails, inspect its logs. If a draft for the tag already exists,
+the workflow deliberately refuses to replace it: review that draft and remove it
+manually only if you want to retry creating it. The workflow does not deploy the
+backend, publish the draft, or build iOS artifacts. The Android `applicationId`
+is currently `com.example.swapify_mobile`; agree on a permanent ID with the team
+before a public launch, because changing it later creates a separate Android app.
 
 ## Deployment & Design
 
@@ -472,7 +537,7 @@ branch.
 | Website Swapify | https://muh-alfi-swapify.pws.cs.ui.ac.id/ |
 | Figma website | https://www.figma.com/design/zbqXXY2vi6KXI1w4Agn4DO/Swapify?node-id=250-510&t=j8oUGtqQzmIFYrRN-1 |
 | Figma mobile | https://www.figma.com/design/zbqXXY2vi6KXI1w4Agn4DO/Swapify?node-id=13777-2128&t=1g5s9iTiPi0HqgBv-0 |
-| APK | Coming Soon |
+| APK | Download from the repository’s published GitHub Releases |
 
 ---
 
