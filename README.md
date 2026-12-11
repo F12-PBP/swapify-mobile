@@ -1,5 +1,8 @@
 <div align="center">
 
+<img src="assets/icon/app_icon.png" alt="Logo Swapify" height="150"/>
+
+
 # Swapify Mobile
 
 #### Swap Smartly, Wear Happily
@@ -9,6 +12,10 @@
   <img src="https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white" alt="Dart"/>
   <img src="https://img.shields.io/badge/Django_REST_Framework-A30000?style=for-the-badge&logo=django&logoColor=white" alt="Django REST Framework"/>
 </p>
+
+
+https://github.com/user-attachments/assets/7ce3ddc3-cb8f-41da-8da6-2319c9fa7964
+
 
 **F12 - PBP F**
 
@@ -537,7 +544,7 @@ before a public launch, because changing it later creates a separate Android app
 | Website Swapify | https://muh-alfi-swapify.pws.cs.ui.ac.id/ |
 | Figma website | https://www.figma.com/design/zbqXXY2vi6KXI1w4Agn4DO/Swapify?node-id=250-510&t=j8oUGtqQzmIFYrRN-1 |
 | Figma mobile | https://www.figma.com/design/zbqXXY2vi6KXI1w4Agn4DO/Swapify?node-id=13777-2128&t=1g5s9iTiPi0HqgBv-0 |
-| APK | Download from the repository’s published GitHub Releases |
+| APK | [Published releases](https://github.com/F12-PBP/swapify-mobile/releases) · [Earlier CI artifact](https://github.com/F12-PBP/swapify-mobile/actions/runs/48330676694/artifacts/16299945822) |
 
 ---
 
